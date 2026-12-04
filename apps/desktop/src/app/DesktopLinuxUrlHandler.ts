@@ -176,7 +176,10 @@ export const make = Effect.gen(function* () {
       displayName: environment.displayName,
       execTarget,
       scheme,
-      ...(environment.isPackaged ? { iconPath } : {}),
+      // In dev, this fork names the app-id theme icon, so docks on Wayland can show one.
+      ...(environment.isPackaged
+        ? { iconPath }
+        : { iconPath: environment.linuxDesktopEntryName.replace(/\.desktop$/u, "") }),
     });
     // Avoid truncating the pre-ready entry while the portal may be reading it.
     const existing = yield* fileSystem

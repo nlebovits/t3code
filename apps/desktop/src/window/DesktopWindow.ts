@@ -127,6 +127,9 @@ export type DesktopWindowError =
   | PreviewManager.PreviewManagerError;
 
 export type MainWindowZoomDirection = "in" | "out" | "reset";
+// This fork runs the dev build as its everyday app, so DevTools stay closed until asked for.
+const OPEN_DEVTOOLS_IN_DEVELOPMENT = false;
+
 export type MainWindowContentsCommand = "reload" | "forceReload" | "toggleDevTools";
 
 export class DesktopWindow extends Context.Service<
@@ -1088,7 +1091,7 @@ export const make = Effect.gen(function* () {
       },
     );
     loadApplication();
-    if (environment.isDevelopment) {
+    if (environment.isDevelopment && OPEN_DEVTOOLS_IN_DEVELOPMENT) {
       window.webContents.openDevTools({ mode: "detach" });
     }
 
