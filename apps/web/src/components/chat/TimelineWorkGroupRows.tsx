@@ -513,6 +513,7 @@ function LiveActivityRow({
         failed={failed}
         announceFailure={failed}
         active={animated && !shimmer}
+        running={animated}
       />
       {showShimmer ? (
         <ActivityShimmerOverlay>
@@ -522,6 +523,7 @@ function LiveActivityRow({
             iconNode={iconNode}
             toolIcon={toolIcon}
             highlighted
+            running={animated}
           />
         </ActivityShimmerOverlay>
       ) : null}
@@ -538,6 +540,7 @@ function LiveActivityContent({
   announceFailure = false,
   active = false,
   highlighted = false,
+  running = false,
 }: {
   label: ReactNode;
   iconName: WorkEntryIconName | undefined;
@@ -547,6 +550,8 @@ function LiveActivityContent({
   announceFailure?: boolean;
   active?: boolean;
   highlighted?: boolean;
+  /** The step is still going, whether or not this copy animates. */
+  running?: boolean;
 }) {
   const gt = useGT();
   const showTrailingFailureMark =
@@ -554,6 +559,7 @@ function LiveActivityContent({
 
   return (
     <WorkLogRow
+      tone={failed ? "failed" : running ? "running" : undefined}
       icon={
         iconName ? (
           <span
@@ -646,6 +652,7 @@ export function LiveWorkEntryTimelineRow({
     >
       {thoughtLine ? (
         <WorkLogRow
+          tone={row.active ? "running" : undefined}
           icon={
             <span className="flex size-4 items-center justify-center text-icon-muted">
               <ToolActivityIconView
@@ -741,6 +748,7 @@ function WorkGroupHeader(props: {
       aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
       aria-expanded={props.expanded}
       onClick={props.onToggle}
+      tone={props.failed ? "failed" : undefined}
       icon={
         <ToolActivityIconView
           icon={props.toolIcon}

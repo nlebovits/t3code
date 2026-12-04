@@ -9002,7 +9002,6 @@
   "b5971dabf86941ef": "Type the folder path with @ instead.",
   "bbe74fb72b580e54": "Unable to add folder",
   "3d8f1885a3a44cc6": "Folders can only be referenced on a server running on this computer",
-  "06b27eebdd3f33be": "Couldn't open the folder picker",
   "e09777ac514010b6": "Loading thread context…",
   "479375e8d537cea3": [
     [
@@ -11182,10 +11181,6 @@
   "28b9ab2fb372233a": ["Snoozed, ", ["remaining"], " left"],
   "5d941e754e3b1b2f": "Snoozed",
   "4a837115df4980bb": "Waking...",
-  "623ede11df14bf5a": ["Settled ", ["time"]],
-  "8a93e58d6891b837": "Settled",
-  "6f1c7414253a4eeb": "Un-settling...",
-  "728c07da35340d07": "Un-settle",
   "a94e98bb5f6ae323": "Woke from snooze",
   "cbf009f1ebed77fd": "This provider does not support reverting conversation history. Start a new thread instead.",
   "9f12d507f01db6a8": ["Reconnect ", ["environment"], " before reverting checkpoints."],
@@ -15257,7 +15252,6 @@
   "1813954669ddaa0c": "Set how wide messages and the composer can grow on large screens.",
   "7f4b166614d1fe7c": "Reset chat width to default",
   "32c32aa9d218981f": "Chat width",
-  "178bafafeb9d19bb": "Comfortable (default)",
   "c4b380f3ddfed211": "Let HTML previews in a chat grow wider than its messages, which stay centered.",
   "1c8dbd99150e8f2e": "Reset HTML preview width to default",
   "42f01328ce4aba60": "HTML preview width",
@@ -20602,7 +20596,6 @@
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
   "18600b36873c0a35": "T3 Code home",
-  "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Usage",
   "aba2fe3ecdb4e1ed": [
     [
@@ -20703,17 +20696,6 @@
   "615d2fdc0a93bb24": "Woke",
   "3289313a9cc92802": "Done",
   "915c92ecde05b381": "Pending",
-  "231c9f85d96ddef0": ["Issue ", ["key"], ": ", ["title"], ", ", ["state"]],
-  "aa39617918698ec0": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " linked issue"],
-        "other": [["count"], " linked issues"]
-      }
-    ]
-  ],
   "5d951bbad16901a1": "Pinned",
   "c44f94c59e5d5430": [
     [
@@ -22137,5 +22119,46 @@
         "other": [["count"], " more wait outside this filter."]
       }
     ]
-  ]
+  ],
+  "fd0a7c2b18ce228b": "Not started",
+  "2e9e06dff0460b3a": "Stuck",
+  "26ea1bc60a71e117": "Waiting on you",
+  "e2409a74e480d0c1": "Blocked",
+  "165e45fdc634d43f": "Has a question",
+  "4fe2e7eaec4b8f59": "Loading tasks…",
+  "87c13f29eac7fd22": "Could not load tasks.",
+  "acb714799aa926fc": "Untitled agent",
+  "991210d92214382d": [["percent"], "% context left"],
+  "de7ceda56d573cf5": "Agent breadcrumb",
+  "1913c0dc2d3a909e": "Remote machine",
+  "351cb51ac494c992": "Earlier sessions",
+  "e633bdf4a810c135": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open task"],
+        "other": [["count"], " open tasks"]
+      }
+    ]
+  ],
+  "bc66600a62d702d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running task"],
+        "other": [["count"], " running tasks"]
+      }
+    ]
+  ],
+  "9a471246c0b75e69": "Subagents",
+  "f3e6682c4b2ac5c2": "No subagents at this level.",
+  "b7abb0be08679a01": "Expand subagents",
+  "354b1a55edec0a8a": "Collapse subagents",
+  "1ffffedcb965fa08": "The agent stopped before finishing this.",
+  "5132234def7f2348": "Expand tasks",
+  "6a656536ad95880f": "Collapse tasks",
+  "726238e4463d9d75": "No tasks yet.",
+  "e282e119bb9e3edd": "Full (default)"
 }

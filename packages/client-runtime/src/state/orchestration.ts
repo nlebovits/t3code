@@ -2,6 +2,7 @@ import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import {
   ORCHESTRATION_V2_WS_METHODS,
+  TRACKER_WS_METHODS,
   type EnvironmentId,
   type ThreadId,
   type OrchestrationV2ThreadLinkMetadata,
@@ -179,6 +180,18 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       promptSuggestion: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
         label: "environment-data:orchestration-v2:prompt-suggestion",
         tag: ORCHESTRATION_V2_WS_METHODS.subscribePromptSuggestion,
+        idleTtlMs: 0,
+      }),
+      // The task ledger of the open thread's family, while its tasks panel is mounted.
+      trackerFamily: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+        label: "environment-data:tracker:family",
+        tag: TRACKER_WS_METHODS.subscribeFamily,
+        idleTtlMs: 0,
+      }),
+      // Every root agent's rolled-up state, for the session list.
+      trackerRoots: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+        label: "environment-data:tracker:roots",
+        tag: TRACKER_WS_METHODS.subscribeRoots,
         idleTtlMs: 0,
       }),
     },

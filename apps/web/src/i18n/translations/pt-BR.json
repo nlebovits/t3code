@@ -9185,7 +9185,6 @@
   "b5971dabf86941ef": "Digite o caminho da pasta com @.",
   "bbe74fb72b580e54": "Não foi possível adicionar a pasta",
   "3d8f1885a3a44cc6": "Só é possível referenciar pastas em um servidor rodando neste computador",
-  "06b27eebdd3f33be": "Não foi possível abrir o seletor de pastas",
   "e09777ac514010b6": "Carregando o contexto da thread…",
   "479375e8d537cea3": [
     [
@@ -11404,10 +11403,6 @@
   "28b9ab2fb372233a": ["Adiada, faltam ", ["remaining"]],
   "5d941e754e3b1b2f": "Adiada",
   "4a837115df4980bb": "Despertando...",
-  "623ede11df14bf5a": ["Concluída ", ["time"]],
-  "8a93e58d6891b837": "Concluída",
-  "6f1c7414253a4eeb": "Reabrindo...",
-  "728c07da35340d07": "Reabrir",
   "a94e98bb5f6ae323": "Despertada após o adiamento",
   "cbf009f1ebed77fd": "Este provedor não permite reverter o histórico da conversa. Inicie uma nova thread.",
   "9f12d507f01db6a8": ["Reconecte ", ["environment"], " antes de reverter checkpoints."],
@@ -15484,7 +15479,6 @@
   "1813954669ddaa0c": "Define até que largura as mensagens e o editor de mensagens podem crescer em telas grandes.",
   "7f4b166614d1fe7c": "Redefinir a largura do chat para o padrão",
   "32c32aa9d218981f": "Largura do chat",
-  "178bafafeb9d19bb": "Confortável (padrão)",
   "c4b380f3ddfed211": "Permite que as pré-visualizações HTML de um chat fiquem mais largas que as mensagens, que continuam centralizadas.",
   "1c8dbd99150e8f2e": "Redefinir a largura da pré-visualização HTML para o padrão",
   "42f01328ce4aba60": "Largura da pré-visualização HTML",
@@ -20890,7 +20884,6 @@
   "2fbd421139ce3c29": "Voltar",
   "c4828c33d09ed09c": "Avançar",
   "18600b36873c0a35": "Início do T3 Code",
-  "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Uso",
   "aba2fe3ecdb4e1ed": [
     [
@@ -20992,17 +20985,6 @@
   "615d2fdc0a93bb24": "Despertou",
   "3289313a9cc92802": "Pronta",
   "915c92ecde05b381": "Pendente",
-  "231c9f85d96ddef0": ["Issue ", ["key"], ": ", ["title"], ", ", ["state"]],
-  "aa39617918698ec0": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " issue vinculada"],
-        "other": [["count"], " issues vinculadas"]
-      }
-    ]
-  ],
   "5d951bbad16901a1": "Fixadas",
   "c44f94c59e5d5430": [
     [
@@ -22445,5 +22427,46 @@
         "other": [["count"], " outras aguardam fora deste filtro."]
       }
     ]
-  ]
+  ],
+  "fd0a7c2b18ce228b": "Não iniciada",
+  "2e9e06dff0460b3a": "Travada",
+  "26ea1bc60a71e117": "Aguardando você",
+  "e2409a74e480d0c1": "Bloqueada",
+  "165e45fdc634d43f": "Tem uma pergunta",
+  "4fe2e7eaec4b8f59": "Carregando tarefas…",
+  "87c13f29eac7fd22": "Não foi possível carregar as tarefas.",
+  "acb714799aa926fc": "Agente sem título",
+  "991210d92214382d": [["percent"], "% de contexto restante"],
+  "de7ceda56d573cf5": "Caminho do agente",
+  "1913c0dc2d3a909e": "Máquina remota",
+  "351cb51ac494c992": "Sessões anteriores",
+  "e633bdf4a810c135": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tarefa aberta"],
+        "other": [["count"], " tarefas abertas"]
+      }
+    ]
+  ],
+  "bc66600a62d702d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tarefa em andamento"],
+        "other": [["count"], " tarefas em andamento"]
+      }
+    ]
+  ],
+  "9a471246c0b75e69": "Subagentes",
+  "f3e6682c4b2ac5c2": "Nenhum subagente neste nível.",
+  "b7abb0be08679a01": "Expandir subagentes",
+  "354b1a55edec0a8a": "Recolher subagentes",
+  "1ffffedcb965fa08": "O agente parou antes de terminar isto.",
+  "5132234def7f2348": "Expandir tarefas",
+  "6a656536ad95880f": "Recolher tarefas",
+  "726238e4463d9d75": "Nenhuma tarefa ainda.",
+  "e282e119bb9e3edd": "Largura total (padrão)"
 }

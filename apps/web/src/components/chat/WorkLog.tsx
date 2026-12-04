@@ -45,7 +45,10 @@ export function WorkLogList({ children }: { children: ReactNode }) {
 }
 
 type RowContent = {
+  /** Marks the line as a step. The CLI look draws it as ⏺ and keeps the icon for screen readers. */
   icon?: ReactNode;
+  /** Colors the ⏺ marker: dim while the step runs, red when it failed. */
+  tone?: "running" | "failed" | undefined;
   label: ReactNode;
   trailing?: ReactNode;
   wrapLabel?: boolean;
@@ -56,7 +59,14 @@ const focusRingClassName =
 
 type LineProps = Omit<ComponentProps<"div">, "className" | "style" | "children">;
 
-function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowContent & LineProps) {
+function WorkLogLine({
+  icon,
+  tone,
+  label,
+  trailing,
+  wrapLabel,
+  ...lineProps
+}: RowContent & LineProps) {
   return (
     <div
       {...lineProps}
@@ -68,10 +78,19 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
     >
       <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
         {icon ? (
-          <span className="relative w-6 shrink-0 leading-0">
-            <span className="inline-block size-6 overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
-              <span className="flex size-full items-center justify-center">{icon}</span>
-            </span>
+          <span
+            className={cn(
+              "w-4 shrink-0",
+              tone === "failed"
+                ? "text-destructive"
+                : tone === "running"
+                  ? "text-muted-foreground"
+                  : "text-success",
+            )}
+          >
+            <span aria-hidden>⏺</span>
+            {/* The caller's icon still names the step's state for screen readers. */}
+            <span className="sr-only">{icon}</span>
           </span>
         ) : null}
         <div
@@ -100,6 +119,7 @@ function useRowClassName(interactive: boolean, focusable = interactive) {
 
 export function WorkLogButton({
   icon,
+  tone,
   label,
   trailing,
   wrapLabel = false,
@@ -108,7 +128,13 @@ export function WorkLogButton({
   const className = useRowClassName(true);
   return (
     <button {...buttonProps} type="button" className={className}>
-      <WorkLogLine icon={icon} label={label} trailing={trailing} wrapLabel={wrapLabel} />
+      <WorkLogLine
+        icon={icon}
+        tone={tone}
+        label={label}
+        trailing={trailing}
+        wrapLabel={wrapLabel}
+      />
     </button>
   );
 }
@@ -123,6 +149,7 @@ type RowProps = Omit<ComponentProps<"div">, "className" | "style"> & {
  */
 export function WorkLogRow({
   icon,
+  tone,
   label,
   trailing,
   wrapLabel = false,
@@ -138,6 +165,7 @@ export function WorkLogRow({
         aria-controls={toggle ? detailsId : undefined}
         {...toggle}
         icon={icon}
+        tone={tone}
         label={label}
         trailing={trailing}
         wrapLabel={wrapLabel}
@@ -188,7 +216,16 @@ export function WorkLogDetails({
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {children}
+      {kind === "media" ? (
+        children
+      ) : (
+        <div className="flex min-w-0 gap-2">
+          <span aria-hidden className="shrink-0 text-muted-foreground select-none">
+            ⎿
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>
+        </div>
+      )}
     </div>
   );
 }

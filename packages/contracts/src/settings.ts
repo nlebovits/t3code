@@ -429,7 +429,8 @@ export const ClientSettingsSchema = Schema.Struct({
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
   ),
-  chatWidth: ChatWidth.pipe(Schema.withDecodingDefault(Effect.succeed("comfortable" as const))),
+  // This fork defaults to full width, so the chat reads from the left edge like the Claude Code CLI.
+  chatWidth: ChatWidth.pipe(Schema.withDecodingDefault(Effect.succeed("full" as const))),
   htmlPreviewWidth: HtmlPreviewWidth.pipe(
     Schema.withDecodingDefault(Effect.succeed("chat" as const)),
   ),

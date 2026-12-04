@@ -59,7 +59,6 @@ import {
 } from "@t3tools/contracts";
 import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { formatComposerModelMention } from "@t3tools/client-runtime/composer-model-mentions";
 import { isPasteAsTextShortcut } from "@t3tools/client-runtime/text-paste";
@@ -79,6 +78,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { flushSync } from "react-dom";
@@ -161,7 +161,7 @@ import { attachmentUploadBlockReason } from "../../lib/attachmentUploadState";
 import { useDictationShortcut } from "../../speech/useDictationShortcut";
 import { useDictationSubmissionShortcut } from "../../speech/useDictationSubmissionShortcut";
 import { useEnvironmentSpeechInput } from "../../speech/useEnvironmentSpeechInput";
-import { ComposerSpeechButton, ComposerSpeechRecordingPill } from "./ComposerSpeechButton";
+import { ComposerSpeechRecordingPill } from "./ComposerSpeechButton";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import { shortcutLabelForCommand, type ShortcutMatchContext } from "../../keybindings";
 import {
@@ -227,7 +227,6 @@ import {
   composerSuggestionOptionId,
 } from "./ComposerCommandMenu";
 import {
-  ComposerAttachButton,
   ComposerAttachInput,
   ComposerAttachmentFileList,
   ComposerAttachmentMediaRow,
@@ -296,11 +295,7 @@ import { Kbd } from "../ui/kbd";
 import { useSoftwareKeyboardOpen } from "../../hooks/useSoftwareKeyboardOpen";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { usePanelAnimationSettings } from "../../panelAnimations";
-import {
-  readEnvironmentScope,
-  readPreparedConnection,
-  usePreparedConnection,
-} from "../../state/session";
+import { readEnvironmentScope, readPreparedConnection } from "../../state/session";
 import type { ReviewCommentContext } from "../../reviewCommentContext";
 import { useComposerRestingTransition } from "./useComposerRestingTransition";
 import {
@@ -465,6 +460,10 @@ export interface ChatComposerProps {
 
   runtimeMode: RuntimeMode;
   defaultRuntimeMode?: RuntimeMode;
+  /** Percent of the context window still free, or null while the provider has not reported it. */
+  contextLeftPercent?: number | null;
+  /** Provider limits left, shown before the context left. */
+  usageLine?: ReactNode;
 
   lockedProvider: ProviderDriverKind | null;
   providerStatuses: ServerProvider[];
@@ -1366,21 +1365,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const editPromptFromTraitsStable = useStableCallback(editPromptFromTraits);
   const promptUltrathink = readPromptUltrathink(prompt);
 
-  const [inlineRestingControlsHost, setInlineRestingControlsHost] = useState<HTMLDivElement | null>(
+  const [inlineRestingControlsHost] = useState<HTMLDivElement | null>(null);
+  const { controlsRef: restingComposerControlsRef, controlsVisible: restingControlsVisible } =
+    useRestingComposerControlsLayout(inlineRestingControlsHost);
+  const { attachControls: attachExpandedComposerControls } = useRestingComposerControlsLayout(
     null,
+    true,
   );
-  const {
-    controlsRef: restingComposerControlsRef,
-    attachControls: attachRestingComposerControls,
-    hiddenBlockCount: restingControlsHiddenBlockCount,
-    iconOnlyBlockCount: restingControlsIconOnlyBlockCount,
-    controlsVisible: restingControlsVisible,
-  } = useRestingComposerControlsLayout(inlineRestingControlsHost);
-  const {
-    attachControls: attachExpandedComposerControls,
-    hiddenBlockCount: expandedControlsHiddenBlockCount,
-    iconOnlyBlockCount: expandedControlsIconOnlyBlockCount,
-  } = useRestingComposerControlsLayout(null, true);
   const pendingPrimaryAction = activePendingProgress
     ? {
         questionIndex: activePendingProgress.questionIndex,
@@ -2812,16 +2803,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     panelAnimationsActive,
     panelAnimationDurationMs,
   );
-  const restingHiddenBlockCount = showInlineRestingControls
-    ? restingControlsHiddenBlockCount
-    : composerControlsCollapsed
-      ? 0
-      : expandedControlsHiddenBlockCount;
-  const iconOnlyBlockCount = showInlineRestingControls
-    ? restingControlsIconOnlyBlockCount
-    : composerControlsCollapsed
-      ? 0
-      : expandedControlsIconOnlyBlockCount;
   const composerControls = (
     <RuntimeModeLimitsTargetContext value={runtimeModeLimitsFor}>
       <ComposerControlsBar
@@ -2839,15 +2820,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         promptUltrathink={promptUltrathink}
         onPromptEdit={editPromptFromTraitsStable}
         compatibleRuntimeMode={compatibleRuntimeMode}
-        defaultRuntimeMode={props.defaultRuntimeMode}
+        // The status line always names the mode, so no mode counts as the hidden default.
+        defaultRuntimeMode={undefined}
         compatibleRuntimeModeOptions={compatibleRuntimeModeOptions}
         handleRuntimeModeChange={handleRuntimeModeChange}
-        composerControlsCollapsed={composerControlsCollapsed}
+        composerControlsCollapsed={false}
         effortDisplay={settings.effortDisplay}
         permissionsShownInStrip={props.permissionsShownInStrip}
         composerControlsHidden={composerMenusClosed}
-        restingHiddenBlockCount={restingHiddenBlockCount}
-        iconOnlyBlockCount={iconOnlyBlockCount}
+        restingHiddenBlockCount={0}
+        iconOnlyBlockCount={0}
         showProviderUnavailable={showProviderUnavailable}
         providerSetupInstanceId={providerSetupInstanceId}
         onOpenProviderSetup={onOpenProviderSetup}
@@ -3190,39 +3172,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     );
   };
   const addComposerFoldersStable = useStableCallback(addComposerFolders);
-
-  // A synchronous IPC read on desktop; the setting only changes with a restart, so read it once.
-  const [localEnvironmentDisabledAtMount] = useState(isLocalEnvironmentDisabled);
-  const preparedConnection = usePreparedConnection(environmentId);
-  const pickFolder = window.desktopBridge?.pickFolder;
-  // The picker returns a path on this computer, so it is offered under the same rule as dropped
-  // folders. It refuses to open while the local environment is off, even for a loopback server.
-  const canPickLocalFolder =
-    pickFolder !== undefined &&
-    !localEnvironmentDisabledAtMount &&
-    folderDropTarget({
-      localEnvironmentDisabled: localEnvironmentDisabledAtMount,
-      environmentId,
-      primaryEnvironmentId,
-      connection: Option.getOrNull(preparedConnection),
-      isDesktopRenderer: true,
-      // Only "remote" or not matters here; WSL conversion is decided when a folder is picked.
-      primaryRunsInWsl: false,
-    }) !== "remote";
-  const pickComposerFolder = async () => {
-    const target = resolveFolderTarget();
-    if (!pickFolder || target === "remote") return;
-    const draftKey = attachmentTargetKeyRef.current;
-    // gitCwd is a path on the backend; it only names a folder here when no WSL conversion applies.
-    const initialPath = target === "local" ? gitCwd : null;
-    const path = await pickFolder(initialPath ? { initialPath } : undefined).catch(() => {
-      toastManager.add({ type: "error", title: gt`Couldn't open the folder picker` });
-      return null;
-    });
-    if (path === null) return;
-    addFolderPaths([{ name: path, path }], target, draftKey);
-  };
-  const pickComposerFolderStable = useStableCallback(pickComposerFolder);
 
   const onComposerPaste = (
     event: React.ClipboardEvent<HTMLElement>,
@@ -3880,12 +3829,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onRemoveFile={removeComposerFileFromDraft}
       />
     ) : null;
-  const composerAttachButton = showComposerAttachAction ? (
-    <ComposerAttachButton
-      onOpenPicker={() => composerAttachInputRef.current?.click()}
-      onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
-    />
-  ) : null;
+  const contextLeftPercent = props.contextLeftPercent ?? null;
   // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
   const alternateSendShortcutLabel = shortcutLabelForCommand(
     keybindings,
@@ -4008,7 +3952,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <div className="relative">
         <div
           data-chat-composer-main-surface="true"
-          className={composerMainSurfaceClassName(composerProviderState.composerFrameClassName)}
+          // The box itself carries the border; the status line sits outside it.
+          className={cn(
+            composerMainSurfaceClassName(composerProviderState.composerFrameClassName),
+            "rounded-lg after:block after:border-border",
+          )}
           ref={composerMainSurfaceRef}
           data-inline-resting-controls="true"
         >
@@ -4017,7 +3965,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             data-chat-composer-surface="true"
             data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
             className={cn(
-              "rounded-2xl transition-[background-color] duration-200",
+              "rounded-lg transition-[background-color] duration-200",
               "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
               isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
               projectSelectionRequired ? "opacity-75" : null,
@@ -4180,10 +4128,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
               <div
                 className={cn(
-                  "relative transition-opacity duration-150",
+                  "relative ps-5 font-mono transition-opacity duration-150",
                   composerSendHeld && "opacity-65",
                 )}
               >
+                <span
+                  aria-hidden
+                  className="absolute start-0 top-0 text-muted-foreground select-none"
+                >
+                  {">"}
+                </span>
                 {previewFile ? (
                   <ComposerFilePreviewDialog
                     file={previewFile}
@@ -4329,9 +4283,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     "hidden sm:flex",
                 )}
               >
-                {composerAttachButton && !dictationTakesFooter ? (
-                  <div className="me-2">{composerAttachButton}</div>
-                ) : null}
                 <div
                   data-chat-composer-actions="right"
                   data-chat-composer-transition-actions="true"
@@ -4348,9 +4299,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       "relative flex min-w-0 flex-1 items-center justify-end gap-0.5",
                       dictationTakesFooter && "hidden",
                     )}
-                  >
-                    {composerControls}
-                  </div>
+                  />
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}
@@ -4397,12 +4346,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                           onCancel={() => speechInput.cancel()}
                           onSkipPostProcessing={() => speechInput.skipPostProcessing()}
                         />
-                        <ComposerSpeechButton
-                          state={speechInput.state}
-                          shortcutLabel={dictationShortcutLabel}
-                          disabled={dictationDisabled}
-                          onStart={() => void speechInput.start()}
-                        />
                       </>
                     ) : null}
                     <VoiceInputSetup
@@ -4424,29 +4367,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 </div>
               </div>
             )}
-            {showInlineRestingControls ? (
-              <div className="h-8">
-                <div
-                  ref={setInlineRestingControlsHost}
-                  className="absolute bottom-2 inset-x-4 min-w-0"
-                >
-                  <div
-                    ref={attachRestingComposerControls}
-                    data-chat-composer-resting-controls="true"
-                    aria-hidden={restingControlsVisible ? undefined : true}
-                    inert={restingControlsVisible ? undefined : true}
-                    className={cn(
-                      "relative flex w-max min-w-0 max-w-full items-center gap-1 text-muted-foreground/70 [&_button]:text-xs!",
-                      !restingControlsVisible && "invisible",
-                    )}
-                  >
-                    {composerControls}
-                  </div>
-                </div>
-              </div>
-            ) : null}
           </div>
         </div>
+      </div>
+      <div
+        data-chat-composer-status-line="true"
+        className="flex min-w-0 items-center gap-3 px-1 pt-1 font-mono text-muted-foreground text-xs [&>[data-resting-block=mode]]:order-first [&_button]:text-xs!"
+      >
+        {composerControls}
+        <span className="ms-auto flex shrink-0 items-center gap-4">
+          {props.usageLine}
+          {contextLeftPercent === null ? null : (
+            <span
+              className={cn(
+                "shrink-0 whitespace-nowrap",
+                contextLeftPercent < 25 && "text-destructive",
+              )}
+            >
+              {gt`${{ percent: contextLeftPercent }}% context left`}
+            </span>
+          )}
+        </span>
       </div>
     </form>
   );

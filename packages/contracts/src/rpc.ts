@@ -284,6 +284,13 @@ import {
   PullRequestUpdateInput,
 } from "./pullRequest.ts";
 import {
+  TRACKER_WS_METHODS,
+  TrackerFamily,
+  TrackerRoots,
+  TrackerSubscribeFamilyInput,
+  TrackerSubscribeRootsInput,
+} from "./tracker.ts";
+import {
   RelayClientInstallFailedError,
   RelayClientInstallProgressEventSchema,
   RelayClientStatusSchema,
@@ -2411,6 +2418,20 @@ const WsOrchestrationV2SubscribePromptSuggestionRpc = Rpc.make(
   },
 );
 
+const WsTrackerSubscribeFamilyRpc = Rpc.make(TRACKER_WS_METHODS.subscribeFamily, {
+  payload: TrackerSubscribeFamilyInput,
+  success: TrackerFamily,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
+const WsTrackerSubscribeRootsRpc = Rpc.make(TRACKER_WS_METHODS.subscribeRoots, {
+  payload: TrackerSubscribeRootsInput,
+  success: TrackerRoots,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
 const WsSubscribeTerminalMetadataRpc = Rpc.make(WS_METHODS.subscribeTerminalMetadata, {
   payload: Schema.Struct({}),
   success: TerminalMetadataStreamEvent,
@@ -2873,4 +2894,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2SubscribeThreadRpc,
   WsOrchestrationV2SubscribeCommandOutputRpc,
   WsOrchestrationV2SubscribePromptSuggestionRpc,
+  WsTrackerSubscribeFamilyRpc,
+  WsTrackerSubscribeRootsRpc,
 ).middleware(RpcScopeAuthorization);

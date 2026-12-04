@@ -101,6 +101,7 @@ import {
 } from "./MessagesTimeline.logic";
 import { type ThreadFindMatch } from "./threadFind";
 import { useThreadFindNavigation } from "./useThreadFindNavigation";
+import { useTimelineEntryReveal } from "./useTimelineEntryReveal";
 import { TooltipProvider, TooltipScrollDismissArea } from "../ui/tooltip";
 import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
@@ -1303,6 +1304,35 @@ const ConversationTimeline = memo(function ConversationTimeline({
     contentInsetEndAdjustment,
   });
 
+  useTimelineEntryReveal({
+    threadKey: routeThreadKey,
+    entries: timelineEntries,
+    rows,
+    listReady: findListReady && !restoringThreadPosition,
+    historyControls,
+    listRef,
+    viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+    foldRunIdOf: (entryId) =>
+      timelineTurnFoldRunIdsByEntryId({
+        timelineEntries,
+        latestRun,
+        runningRunId,
+        isWorking,
+        runlessWorkActive,
+        toolCallVisibility,
+        revealedMessageId,
+      }).get(entryId),
+    onExpandRun: (runId) =>
+      setExpandedRunIds((previous) =>
+        previous.has(runId) ? previous : new Set(previous).add(runId),
+      ),
+    onExpandAttempt: (attemptId) =>
+      setExpandedAttemptIds((previous) =>
+        previous.has(attemptId) ? previous : new Set(previous).add(attemptId),
+      ),
+    onNavigate: navigateTimeline,
+  });
+
   // LegendList moves rows one commit late; per-row providers prevent thread context leaks.
   const onAudioPlaybackChange = (rowId: string, event: SyntheticEvent) => {
     const audio = event.target;
@@ -1481,7 +1511,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               // LegendList defaults this to true and writes inline overflowX: "auto", overriding overflow-x-hidden.
               showsHorizontalScrollIndicator={false}
               className={cn(
-                "messages-timeline-scroll scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain [overflow-anchor:none]",
+                "messages-timeline-scroll scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain font-mono [overflow-anchor:none]",
                 topFadeEnabled && "topbar-scroll-fade",
               )}
               ListHeaderComponent={listHeader}

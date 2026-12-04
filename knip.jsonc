@@ -109,7 +109,17 @@
       // UI component modules are copied and adapted as cohesive sets. Keep their
       // named subcomponents even before they have callers; the file audit still
       // reports an entire component module when nothing imports it.
-      "ignoreIssues": { "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"] },
+      "ignoreIssues": {
+        "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"],
+        // This fork hides these upstream pieces without deleting them, so they can come back.
+        "src/components/chat/PanelLayoutControls.tsx": ["exports"],
+        "src/components/sidebar/SidebarChrome.tsx": ["exports"],
+        "src/components/sidebar/SidebarThreadHostPressure.tsx": ["exports"],
+        "src/components/SidebarStageBackdrop.tsx": ["exports"],
+        "src/components/ThreadStatusIndicators.tsx": ["exports"],
+      },
+      // Hidden with the thread details card in this fork; kept so the card can come back.
+      "ignore": ["src/components/chat/useProjectScriptEditing.ts"],
     },
     "apps/docs": {
       // The blume CLI loads its config by file name.

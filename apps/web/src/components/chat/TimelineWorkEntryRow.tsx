@@ -635,6 +635,13 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       onClick={canExpandProjectedItem ? toggleExpanded : undefined}
       toggle={rowToggleProps}
       wrapLabel={wrapLabel}
+      tone={
+        showFailedIndicator
+          ? "failed"
+          : workEntry.toolLifecycleStatus === "inProgress"
+            ? "running"
+            : undefined
+      }
       icon={
         <span
           className={iconWrapperClass}

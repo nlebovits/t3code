@@ -175,6 +175,7 @@ const selectCwdPath = createTranscriptJsonSelector(
   Schema.Struct({
     cwd: Schema.String,
     type: Schema.String,
+    entrypoint: Schema.String,
     payload: Schema.Struct({
       cwd: Schema.String,
       source: Schema.Struct({ subagent: Schema.Null, subAgent: Schema.Null }),
@@ -905,6 +906,15 @@ function extractCwd(parsed: unknown, source: AgentSessionSource): string | null 
       ? record.cwd.trim() || null
       : null;
   }
+  // This fork skips sessions a program started (`claude -p`, the Agent SDK): an orchestrator's
+  // reviewers and helpers, not sessions the user worked in.
+  if (
+    source === "claudeAgent" &&
+    typeof record.entrypoint === "string" &&
+    record.entrypoint.startsWith("sdk")
+  ) {
+    return false;
+  }
   if (typeof record.cwd === "string" && record.cwd.trim().length > 0) {
     return record.cwd;
   }
@@ -912,6 +922,8 @@ function extractCwd(parsed: unknown, source: AgentSessionSource): string | null 
   if (typeof payload === "object" && payload !== null) {
     if (source === "codex" && record.type === "session_meta") {
       const sessionSource = (payload as Record<string, unknown>).source;
+      // `codex exec` runs come from scripts and orchestrators, so this fork skips them too.
+      if (sessionSource === "exec") return false;
       if (
         typeof sessionSource === "object" &&
         sessionSource !== null &&

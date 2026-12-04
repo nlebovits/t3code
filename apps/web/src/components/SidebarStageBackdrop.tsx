@@ -45,10 +45,15 @@ export function useEnvironmentStageLabel(): string {
   });
 }
 
+// This build draws no stage artwork in the sidebar header or on the composer button; the pill
+// mode still names the stage.
+const STAGE_ARTWORK_SHOWN: boolean = false;
+
 export function useSidebarStageBackdropVariant(
   mode: EnvironmentIdentificationMode,
 ): SidebarStageBackdropVariant | null {
-  return resolveSidebarStageBackdropVariant(useEnvironmentStageLabel(), mode);
+  const stageLabel = useEnvironmentStageLabel();
+  return STAGE_ARTWORK_SHOWN ? resolveSidebarStageBackdropVariant(stageLabel, mode) : null;
 }
 
 export function SidebarStageBackdrop({ variant }: { variant: SidebarStageBackdropVariant }) {

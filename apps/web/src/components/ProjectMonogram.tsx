@@ -2,6 +2,9 @@ import type { ProjectIconColor } from "@t3tools/contracts";
 import { projectIconColorClassName } from "../projectIconColors";
 import { cn } from "~/lib/utils";
 
+// This fork keeps project tiles gray; color is reserved for status.
+const MONOCHROME_PROJECT_ICONS = true;
+
 const monogramSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 export function ProjectMonogram({
@@ -24,7 +27,7 @@ export function ProjectMonogram({
         viewBox="0 0 16 16"
         className={cn(
           "size-full overflow-hidden rounded-[25%] font-mono select-none",
-          projectIconColorClassName(color),
+          MONOCHROME_PROJECT_ICONS ? "text-muted-foreground" : projectIconColorClassName(color),
         )}
         style={{
           backgroundColor: "color-mix(in srgb, currentColor 14%, transparent)",

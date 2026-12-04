@@ -1,6 +1,8 @@
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useGT } from "gt-react";
+import { CheckIcon } from "lucide-react";
 import { type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
 import {
@@ -68,7 +70,12 @@ export function SidebarSectionPlaceholder(props: {
             props.isDropTarget && "border-primary/40 bg-primary/5 text-primary",
           )}
         >
-          {props.label}
+          {/* The finished shelf goes unnamed; its drop zone shows the finish mark instead. */}
+          {props.marker === "settled-placeholder" ? (
+            <CheckIcon aria-hidden className="size-3.5" />
+          ) : (
+            props.label
+          )}
         </div>
       ) : null}
     </SortableSidebarMarker>
@@ -120,6 +127,7 @@ export function SidebarSectionHeader(props: {
   isDropTarget?: boolean;
   toggle: { expanded: boolean; onToggle: () => void };
 }) {
+  const gt = useGT();
   const shelf =
     props.marker === "working-header"
       ? "working"
@@ -138,9 +146,15 @@ export function SidebarSectionHeader(props: {
         expanded={props.toggle.expanded}
         tone={props.isDropTarget ? "accent" : props.dragging ? "emphasized" : "muted"}
         data-testid={`sidebar-${shelf}-shelf-toggle`}
-        accessory={<span className="font-normal tabular-nums">{props.count}</span>}
+        // The finished shelf is a quiet divider, a rule and a chevron with no heading.
+        accessory={
+          shelf === "settled" ? undefined : (
+            <span className="font-normal tabular-nums">{props.count}</span>
+          )
+        }
+        aria-label={shelf === "settled" ? gt`Earlier sessions` : undefined}
       >
-        {props.label}
+        {shelf === "settled" ? null : props.label}
       </CollapsibleSectionHeader>
     </SortableSidebarMarker>
   );

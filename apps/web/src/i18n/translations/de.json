@@ -9234,7 +9234,6 @@
   "b5971dabf86941ef": "Gib den Ordnerpfad stattdessen mit @ ein.",
   "bbe74fb72b580e54": "Ordner kann nicht hinzugefügt werden",
   "3d8f1885a3a44cc6": "Ordner können nur auf einem Server referenziert werden, der auf diesem Computer läuft",
-  "06b27eebdd3f33be": "Ordnerauswahl konnte nicht geöffnet werden",
   "e09777ac514010b6": "Thread-Kontext wird geladen…",
   "479375e8d537cea3": [
     [
@@ -11496,10 +11495,6 @@
   "28b9ab2fb372233a": ["Zurückgestellt, noch ", ["remaining"]],
   "5d941e754e3b1b2f": "Zurückgestellt",
   "4a837115df4980bb": "Wird geweckt...",
-  "623ede11df14bf5a": ["Erledigt ", ["time"]],
-  "8a93e58d6891b837": "Erledigt",
-  "6f1c7414253a4eeb": "Erledigt wird aufgehoben...",
-  "728c07da35340d07": "Erledigt aufheben",
   "a94e98bb5f6ae323": "Aus dem Zurückstellen geweckt",
   "cbf009f1ebed77fd": "Dieser Anbieter unterstützt das Zurücksetzen des Gesprächsverlaufs nicht. Starte stattdessen einen neuen Thread.",
   "9f12d507f01db6a8": ["Verbinde ", ["environment"], " neu, bevor du Checkpoints zurücksetzt."],
@@ -15503,7 +15498,6 @@
   "1813954669ddaa0c": "Lege fest, wie breit Nachrichten und das Eingabefeld auf großen Bildschirmen werden können.",
   "7f4b166614d1fe7c": "Chatbreite auf Standard zurücksetzen",
   "32c32aa9d218981f": "Chatbreite",
-  "178bafafeb9d19bb": "Komfortabel (Standard)",
   "c4b380f3ddfed211": "Lässt HTML-Vorschauen in einem Chat breiter werden als die Nachrichten, die zentriert bleiben.",
   "1c8dbd99150e8f2e": "Breite der HTML-Vorschau auf Standard zurücksetzen",
   "42f01328ce4aba60": "Breite der HTML-Vorschau",
@@ -20943,7 +20937,6 @@
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
   "18600b36873c0a35": "T3-Code-Startseite",
-  "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Nutzung",
   "aba2fe3ecdb4e1ed": [
     [
@@ -21045,17 +21038,6 @@
   "615d2fdc0a93bb24": "Aufgeweckt",
   "3289313a9cc92802": "Fertig",
   "915c92ecde05b381": "Ausstehend",
-  "231c9f85d96ddef0": ["Issue ", ["key"], ": ", ["title"], ", ", ["state"]],
-  "aa39617918698ec0": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " verknüpftes Issue"],
-        "other": [["count"], " verknüpfte Issues"]
-      }
-    ]
-  ],
   "5d951bbad16901a1": "Angeheftet",
   "c44f94c59e5d5430": [
     [
@@ -22496,5 +22478,46 @@
         "other": [["count"], " weitere warten außerhalb dieses Filters."]
       }
     ]
-  ]
+  ],
+  "fd0a7c2b18ce228b": "Nicht begonnen",
+  "2e9e06dff0460b3a": "Hängt fest",
+  "26ea1bc60a71e117": "Wartet auf dich",
+  "e2409a74e480d0c1": "Blockiert",
+  "165e45fdc634d43f": "Hat eine Frage",
+  "4fe2e7eaec4b8f59": "Aufgaben werden geladen…",
+  "87c13f29eac7fd22": "Aufgaben konnten nicht geladen werden.",
+  "acb714799aa926fc": "Unbenannter Agent",
+  "991210d92214382d": [["percent"], "% Kontext übrig"],
+  "de7ceda56d573cf5": "Agent-Pfad",
+  "1913c0dc2d3a909e": "Entfernter Rechner",
+  "351cb51ac494c992": "Frühere Sitzungen",
+  "e633bdf4a810c135": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offene Aufgabe"],
+        "other": [["count"], " offene Aufgaben"]
+      }
+    ]
+  ],
+  "bc66600a62d702d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " laufende Aufgabe"],
+        "other": [["count"], " laufende Aufgaben"]
+      }
+    ]
+  ],
+  "9a471246c0b75e69": "Subagenten",
+  "f3e6682c4b2ac5c2": "Keine Subagenten auf dieser Ebene.",
+  "b7abb0be08679a01": "Subagenten ausklappen",
+  "354b1a55edec0a8a": "Subagenten einklappen",
+  "1ffffedcb965fa08": "Der Agent hat aufgehört, bevor dies fertig war.",
+  "5132234def7f2348": "Aufgaben ausklappen",
+  "6a656536ad95880f": "Aufgaben einklappen",
+  "726238e4463d9d75": "Noch keine Aufgaben.",
+  "e282e119bb9e3edd": "Volle Breite (Standard)"
 }

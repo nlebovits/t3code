@@ -38,6 +38,7 @@ import {
   type MessagesTimelineRow,
   workEntryDisplayLabel,
   workEntryReadOutput,
+  timelineRowIndexForEntry,
 } from "./MessagesTimeline.logic";
 import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
 
@@ -5645,4 +5646,39 @@ it("updates cached rows whose spacing or setup handoff changed without new conte
     cached,
   );
   expect(next.result).toEqual([{ ...setup, embedded: true }, settledWorking]);
+});
+
+describe("timelineRowIndexForEntry", () => {
+  it("finds an entry grouped into another entry's row", () => {
+    const runId = RunId.make("grouped-run");
+    const at = "2026-11-06T00:00:00Z";
+    const tool = (id: string): TimelineEntry => ({
+      kind: "work",
+      id,
+      createdAt: at,
+      entry: {
+        id,
+        runId,
+        createdAt: at,
+        label: `Running ${id}`,
+        command: id,
+        tone: "tool",
+        toolLifecycleStatus: "completed",
+      },
+    });
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [tool("first"), tool("second")],
+      runningRunId: runId,
+      isWorking: true,
+      activeTurnStartedAt: at,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    const index = timelineRowIndexForEntry(rows, "second");
+    expect(rows[index]?.id).not.toBe("second");
+    expect(rows[index]).toMatchObject({
+      groupedEntries: expect.arrayContaining([expect.objectContaining({ id: "second" })]),
+    });
+    expect(timelineRowIndexForEntry(rows, "missing")).toBe(-1);
+  });
 });

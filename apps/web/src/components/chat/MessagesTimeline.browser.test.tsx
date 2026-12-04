@@ -41,6 +41,7 @@ import { serverEnvironment } from "../../state/server";
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
 import { MessagesTimeline } from "./MessagesTimeline";
+import { useTimelineRevealStore } from "../../timelineRevealStore";
 import { V2LifecycleRow } from "./V2LifecycleRow";
 import { createWorkspaceFocusController, workspaceAreaProps } from "../../lib/workspaceFocus";
 import { resolveTimelineIsAtEnd } from "./MessagesTimeline.logic";
@@ -3367,6 +3368,34 @@ describe("MessagesTimeline thread find", () => {
       expect(top).toBeGreaterThanOrEqual(bounds.top);
       expect(top).toBeLessThan(bounds.bottom);
     });
+  });
+
+  it("scrolls to an entry another surface asks it to reveal", async () => {
+    setup();
+    const base = baseProps();
+    useTimelineRevealStore.setState({ request: null });
+    const replies = Array.from({ length: 30 }, (_, index) =>
+      message(`Reply ${index}\n\n${"line\n\n".repeat(8)}`, { role: "assistant" }, `r-${index}`),
+    );
+    await using screen = await renderElement(
+      <MessagesTimeline {...base} timelineEntries={replies} />,
+    );
+    const viewport = base.listRef.current!.getScrollableNode()!;
+    await vi.waitFor(() =>
+      expect(screen.container.querySelector('[data-timeline-row-id="entry-r-29"]')).not.toBeNull(),
+    );
+    expect(screen.container.querySelector('[data-timeline-row-id="entry-r-3"]')).toBeNull();
+
+    useTimelineRevealStore.getState().reveal(base.routeThreadKey, "entry-r-3");
+    await vi.waitFor(() => {
+      const row = screen.container.querySelector('[data-timeline-row-id="entry-r-3"]');
+      expect(row).not.toBeNull();
+      const bounds = viewport.getBoundingClientRect();
+      const top = row!.getBoundingClientRect().top;
+      expect(top).toBeGreaterThanOrEqual(bounds.top);
+      expect(top).toBeLessThan(bounds.bottom);
+    });
+    expect(useTimelineRevealStore.getState().request).toBeNull();
   });
 });
 

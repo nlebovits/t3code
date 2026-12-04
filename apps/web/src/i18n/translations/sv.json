@@ -9101,7 +9101,6 @@
   "b5971dabf86941ef": "Skriv mappens sökväg med @ i stället.",
   "bbe74fb72b580e54": "Det gick inte att lägga till mappen",
   "3d8f1885a3a44cc6": "Mappar kan bara refereras på en server som körs på den här datorn",
-  "06b27eebdd3f33be": "Kunde inte öppna mappväljaren",
   "e09777ac514010b6": "Läser in trådkontext…",
   "479375e8d537cea3": [
     [
@@ -11320,10 +11319,6 @@
   "28b9ab2fb372233a": ["Snoozad, ", ["remaining"], " kvar"],
   "5d941e754e3b1b2f": "Snoozad",
   "4a837115df4980bb": "Väcker...",
-  "623ede11df14bf5a": ["Klar ", ["time"]],
-  "8a93e58d6891b837": "Klar",
-  "6f1c7414253a4eeb": "Markerar som ej klar...",
-  "728c07da35340d07": "Markera som ej klar",
   "a94e98bb5f6ae323": "Vaknade från snooze",
   "cbf009f1ebed77fd": "Den här leverantören stöder inte att konversationshistoriken återställs. Starta en ny tråd i stället.",
   "9f12d507f01db6a8": ["Återanslut ", ["environment"], " innan du återställer kontrollpunkter."],
@@ -15109,14 +15104,28 @@
     "+ resultat i ",
     ["files"],
     " ",
-    ["fileCount", "plural", { "one": "fil", "other": "filer" }]
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
   ],
   "3a11ba8042e776cd": [
     ["results"],
     " resultat i ",
     ["files"],
     " ",
-    ["fileCount", "plural", { "one": "fil", "other": "filer" }]
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
   ],
   "3f7cc599f76d9a2b": "Kontrollerar filåtkomst…",
   "1dba319be363366f": "Inga resultat hittades.",
@@ -15360,7 +15369,6 @@
   "1813954669ddaa0c": "Ange hur breda meddelanden och inmatningsfältet kan bli på stora skärmar.",
   "7f4b166614d1fe7c": "Återställ chattbredd till standard",
   "32c32aa9d218981f": "Chattbredd",
-  "178bafafeb9d19bb": "Bekväm (standard)",
   "c4b380f3ddfed211": "Låter HTML-förhandsvisningar i en chatt bli bredare än meddelandena, som förblir centrerade.",
   "1c8dbd99150e8f2e": "Återställ bredd för HTML-förhandsvisning till standard",
   "42f01328ce4aba60": "Bredd för HTML-förhandsvisning",
@@ -20749,7 +20757,6 @@
   "2fbd421139ce3c29": "Gå tillbaka",
   "c4828c33d09ed09c": "Gå framåt",
   "18600b36873c0a35": "T3 Code start",
-  "b1b6544a2908aef6": "Ärenden",
   "883cb1fd1467ce6f": "Användning",
   "aba2fe3ecdb4e1ed": [
     [
@@ -20850,17 +20857,6 @@
   "615d2fdc0a93bb24": "Väckt",
   "3289313a9cc92802": "Klar",
   "915c92ecde05b381": "Väntar",
-  "231c9f85d96ddef0": ["Ärende ", ["key"], ": ", ["title"], ", ", ["state"]],
-  "aa39617918698ec0": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " länkat ärende"],
-        "other": [["count"], " länkade ärenden"]
-      }
-    ]
-  ],
   "5d951bbad16901a1": "Fäst",
   "c44f94c59e5d5430": [
     [
@@ -22268,5 +22264,46 @@
         "other": [["count"], " till väntar utanför det här filtret."]
       }
     ]
-  ]
+  ],
+  "fd0a7c2b18ce228b": "Inte påbörjad",
+  "2e9e06dff0460b3a": "Fastnat",
+  "26ea1bc60a71e117": "Väntar på dig",
+  "e2409a74e480d0c1": "Blockerad",
+  "165e45fdc634d43f": "Har en fråga",
+  "4fe2e7eaec4b8f59": "Läser in uppgifter…",
+  "87c13f29eac7fd22": "Det gick inte att läsa in uppgifterna.",
+  "acb714799aa926fc": "Namnlös agent",
+  "991210d92214382d": [["percent"], " % kontext kvar"],
+  "de7ceda56d573cf5": "Agentsökväg",
+  "1913c0dc2d3a909e": "Fjärrdator",
+  "351cb51ac494c992": "Tidigare sessioner",
+  "e633bdf4a810c135": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen uppgift"],
+        "other": [["count"], " öppna uppgifter"]
+      }
+    ]
+  ],
+  "bc66600a62d702d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pågående uppgift"],
+        "other": [["count"], " pågående uppgifter"]
+      }
+    ]
+  ],
+  "9a471246c0b75e69": "Underagenter",
+  "f3e6682c4b2ac5c2": "Inga underagenter på den här nivån.",
+  "b7abb0be08679a01": "Visa underagenter",
+  "354b1a55edec0a8a": "Dölj underagenter",
+  "1ffffedcb965fa08": "Agenten stoppade innan detta var klart.",
+  "5132234def7f2348": "Visa uppgifter",
+  "6a656536ad95880f": "Dölj uppgifter",
+  "726238e4463d9d75": "Inga uppgifter än.",
+  "e282e119bb9e3edd": "Full bredd (standard)"
 }

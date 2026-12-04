@@ -3132,3 +3132,27 @@ export function sameRowsInput(
   }
   return Object.keys(left).length === Object.keys(right).length;
 }
+
+/** The index of the row that shows `entryId`, including entries grouped into a work or subagent row. */
+export function timelineRowIndexForEntry(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  entryId: string,
+): number {
+  return rows.findIndex((row) => {
+    if (row.id === entryId) return true;
+    switch (row.kind) {
+      case "work":
+      case "work-live":
+        return row.groupedEntries.some((entry) => entry.id === entryId);
+      case "event":
+        return (
+          row.projectedItem.item.id === entryId ||
+          (row.subagents?.some((subagent) => subagent.item.id === entryId) ?? false)
+        );
+      case "message":
+        return row.message.id === entryId;
+      default:
+        return false;
+    }
+  });
+}

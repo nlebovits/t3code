@@ -10086,7 +10086,6 @@
   "b5971dabf86941ef": "Wpisz zamiast tego ścieżkę folderu ze znakiem @.",
   "bbe74fb72b580e54": "Nie udało się dodać folderu",
   "3d8f1885a3a44cc6": "Foldery można przywoływać tylko na serwerze działającym na tym komputerze",
-  "06b27eebdd3f33be": "Nie udało się otworzyć wyboru folderu",
   "e09777ac514010b6": "Wczytywanie kontekstu wątku…",
   "479375e8d537cea3": [
     [
@@ -12401,10 +12400,6 @@
   "28b9ab2fb372233a": ["Uśpione, pozostało ", ["remaining"]],
   "5d941e754e3b1b2f": "Uśpione",
   "4a837115df4980bb": "Wybudzanie...",
-  "623ede11df14bf5a": ["Dokończone ", ["time"]],
-  "8a93e58d6891b837": "Dokończone",
-  "6f1c7414253a4eeb": "Cofanie dokończenia...",
-  "728c07da35340d07": "Cofnij dokończenie",
   "a94e98bb5f6ae323": "Wybudzono z uśpienia",
   "cbf009f1ebed77fd": "Ten dostawca nie obsługuje przywracania historii rozmowy. Zamiast tego rozpocznij nowy wątek.",
   "9f12d507f01db6a8": ["Połącz ponownie ", ["environment"], " przed przywracaniem checkpointów."],
@@ -16772,7 +16767,6 @@
   "1813954669ddaa0c": "Ustaw, jak szeroko mogą rozciągać się wiadomości i edytor na dużych ekranach.",
   "7f4b166614d1fe7c": "Przywróć domyślną szerokość czatu",
   "32c32aa9d218981f": "Szerokość czatu",
-  "178bafafeb9d19bb": "Komfortowe (domyślnie)",
   "c4b380f3ddfed211": "Pozwól, aby podglądy HTML w czacie były szersze niż wiadomości, które pozostają wyśrodkowane.",
   "1c8dbd99150e8f2e": "Przywróć domyślną szerokość podglądu HTML",
   "42f01328ce4aba60": "Szerokość podglądu HTML",
@@ -22368,7 +22362,6 @@
   "2fbd421139ce3c29": "Wstecz",
   "c4828c33d09ed09c": "Do przodu",
   "18600b36873c0a35": "Strona główna T3 Code",
-  "b1b6544a2908aef6": "Zgłoszenia",
   "883cb1fd1467ce6f": "Użycie",
   "aba2fe3ecdb4e1ed": [
     [
@@ -22516,19 +22509,6 @@
   "615d2fdc0a93bb24": "Obudzony",
   "3289313a9cc92802": "Gotowe",
   "915c92ecde05b381": "Oczekujące",
-  "231c9f85d96ddef0": ["Zgłoszenie ", ["key"], ": ", ["title"], ", ", ["state"]],
-  "aa39617918698ec0": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " powiązane zgłoszenia"],
-        "many": [["count"], " powiązanych zgłoszeń"],
-        "one": [["count"], " powiązane zgłoszenie"],
-        "other": [["count"], " powiązanych zgłoszeń"]
-      }
-    ]
-  ],
   "5d951bbad16901a1": "Przypięty",
   "c44f94c59e5d5430": [
     [
@@ -24046,5 +24026,50 @@
         "other": [["count"], " kolejnych czeka poza tym filtrem."]
       }
     ]
-  ]
+  ],
+  "fd0a7c2b18ce228b": "Nierozpoczęte",
+  "2e9e06dff0460b3a": "Utknęło",
+  "26ea1bc60a71e117": "Czeka na Ciebie",
+  "e2409a74e480d0c1": "Zablokowane",
+  "165e45fdc634d43f": "Ma pytanie",
+  "4fe2e7eaec4b8f59": "Wczytywanie zadań…",
+  "87c13f29eac7fd22": "Nie udało się wczytać zadań.",
+  "acb714799aa926fc": "Agent bez nazwy",
+  "991210d92214382d": [["percent"], "% kontekstu pozostało"],
+  "de7ceda56d573cf5": "Ścieżka agenta",
+  "1913c0dc2d3a909e": "Zdalna maszyna",
+  "351cb51ac494c992": "Wcześniejsze sesje",
+  "e633bdf4a810c135": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " otwarte zadanie"],
+        "few": [["count"], " otwarte zadania"],
+        "many": [["count"], " otwartych zadań"],
+        "other": [["count"], " otwartego zadania"]
+      }
+    ]
+  ],
+  "bc66600a62d702d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " trwające zadanie"],
+        "few": [["count"], " trwające zadania"],
+        "many": [["count"], " trwających zadań"],
+        "other": [["count"], " trwającego zadania"]
+      }
+    ]
+  ],
+  "9a471246c0b75e69": "Podagenci",
+  "f3e6682c4b2ac5c2": "Brak podagentów na tym poziomie.",
+  "b7abb0be08679a01": "Rozwiń podagentów",
+  "354b1a55edec0a8a": "Zwiń podagentów",
+  "1ffffedcb965fa08": "Agent zatrzymał się, zanim to ukończył.",
+  "5132234def7f2348": "Rozwiń zadania",
+  "6a656536ad95880f": "Zwiń zadania",
+  "726238e4463d9d75": "Brak zadań.",
+  "e282e119bb9e3edd": "Pełna szerokość (domyślnie)"
 }

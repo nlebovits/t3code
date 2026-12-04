@@ -1,4 +1,3 @@
-import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
@@ -7,9 +6,7 @@ import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { requestCustomSnooze } from "../CustomSnoozeDialog";
-import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
-import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { useDraggable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -47,10 +44,12 @@ import {
   CircleAlertIcon,
   CircleCheckIcon,
   CircleDashedIcon,
+  CirclePlayIcon,
   CircleDotDashedIcon,
   ClockIcon,
   FolderGit2Icon,
   GitBranchIcon,
+  ListTodoIcon,
   MessageCircleQuestionIcon,
   PinIcon,
   PinOffIcon,
@@ -77,14 +76,11 @@ import { msg, T, useGT, useMessages, Var, plural, part, n } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";
 
-import { useRightPanelStore } from "../../rightPanelStore";
-import { useOpenPrLink } from "../../lib/openPullRequestLink";
 import { useUiStateStore } from "../../uiStateStore";
 import { useThreadSelectionStore } from "../../threadSelectionStore";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useNowSecond } from "../../hooks/useNowSecond";
 import { vcsEnvironment, vcsBranchRevalidation } from "../../state/vcs";
-import { useSidebarLinkedIssueState } from "../../state/issues";
 import { useEnvironmentQuery } from "../../state/query";
 import { threadEnvironment } from "../../state/threads";
 import {
@@ -114,16 +110,9 @@ import {
 } from "../Sidebar.logic";
 import { resolveLocalCheckoutBranchMismatch } from "../BranchToolbar.logic";
 import {
-  LINKED_ITEMS_PREVIEW_LIMIT,
-  LinkedItemsOverflow,
-  ThreadLinkBadge,
-  ThreadPullRequestBadgeControl,
-  ThreadPullRequestsMiniList,
   ThreadWorktreeIndicator,
-  prStatusIndicator,
   terminalStatusFromRunningIds,
   type TerminalStatusIndicator,
-  useLinkedThreadPullRequestWithSupport,
   ThreadSearchPullRequestNumber,
 } from "../ThreadStatusIndicators";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "../Sidebar.snooze";
@@ -135,14 +124,10 @@ import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
 import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
 import { useThreadRunningTerminalIds } from "../../state/terminalSessions";
-import { InlineButton } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import {
-  SidebarThreadHostPressureIcon,
-  SidebarThreadHostPressureLine,
-} from "./SidebarThreadHostPressure";
+import { SidebarThreadHostPressureLine } from "./SidebarThreadHostPressure";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import {
   resolveSidebarRowLines,
@@ -155,9 +140,16 @@ import {
 import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
-import { ThreadDetailsIssueRows } from "../chat/ThreadDetailsIssueRows";
-import { IssueGlyph, issueStatePresentation } from "../issue/issuePresentation";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
+import {
+  StatusIcon,
+  TRACKER_STATUS_LABELS,
+  TRACKER_STUCK_REASON_LABELS,
+} from "../control-room/StatusIcon";
+import { EngineIcon } from "../control-room/EngineIcon";
+import { LocationIcon } from "../control-room/LocationIcon";
+import { localEnvironmentIdAtom } from "../../state/primaryEnvironment";
+import { useTrackerRowState, type TrackerRowState } from "./trackerRowState";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -202,6 +194,33 @@ function RelativeTimeLabel(props: { timestamp: string | null }) {
   return props.timestamp === null
     ? null
     : compactSidebarTimeLabel(props.timestamp, Date.parse(`${nowMinute}:00.000Z`), m);
+}
+
+/** When the thread was last used: the time today, the date before that, the full time on hover. */
+function LastUsedDate(props: { timestamp: string | null }) {
+  const nowMinute = useNowMinute();
+  if (props.timestamp === null) return null;
+  const used = new Date(props.timestamp);
+  if (Number.isNaN(used.getTime())) return null;
+  const now = new Date(`${nowMinute}:00.000Z`);
+  const label =
+    used.toDateString() === now.toDateString()
+      ? used.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+      : used.toLocaleDateString(
+          undefined,
+          used.getFullYear() === now.getFullYear()
+            ? { month: "short", day: "numeric" }
+            : { month: "short", day: "numeric", year: "numeric" },
+        );
+  return (
+    <SharedTooltipTrigger
+      render={<time dateTime={props.timestamp} />}
+      side="top"
+      label={used.toLocaleString()}
+    >
+      {label}
+    </SharedTooltipTrigger>
+  );
 }
 
 export function JumpHintBadge(props: { label: string }) {
@@ -252,6 +271,9 @@ function terminalProcessLabel(count: number, resolve: MessageResolver): string {
 // A clipped line ending in it keeps that much room past its right edge without moving its items.
 const LINE_BADGE_ROOM_CLASS_NAME = "-mr-0.75 pr-0.75";
 
+// This fork draws the row's engine as a one-color logo, as Zed does.
+const MONO_ENGINE_ICONS = true;
+
 function SidebarProviderStack(props: {
   thread: SidebarThreadSummary;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
@@ -264,7 +286,9 @@ function SidebarProviderStack(props: {
     currentEntry,
     props.providerEntryByInstanceId.values(),
   );
-  const current = (
+  const current = MONO_ENGINE_ICONS ? (
+    <EngineIcon driverKind={currentEntry.driverKind} displayName={currentEntry.displayName} />
+  ) : (
     <ProviderInstanceIcon
       driverKind={currentEntry.driverKind}
       displayName={currentEntry.displayName}
@@ -303,6 +327,83 @@ function SidebarProviderStack(props: {
   );
 }
 
+function WorkCount(props: {
+  icon: typeof BotIcon;
+  iconClassName: string;
+  label: string;
+  count: number;
+}) {
+  const Icon = props.icon;
+  return (
+    <SharedTooltipTrigger
+      render={
+        <span
+          role="img"
+          aria-label={props.label}
+          className="inline-flex shrink-0 items-center gap-0.5"
+        />
+      }
+      side="top"
+      label={props.label}
+    >
+      <Icon aria-hidden className={cn("size-3.5 shrink-0", props.iconClassName)} />
+      {props.count}
+    </SharedTooltipTrigger>
+  );
+}
+
+/** A session family's open tasks, running tasks and subagents, each hidden at zero. */
+function TrackerWorkCounts(props: { openTasks: number; runningTasks: number; childCount: number }) {
+  const gt = useGT();
+  const { openTasks, runningTasks, childCount } = props;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-2 text-secondary-label text-xs tabular-nums">
+      {openTasks > 0 ? (
+        <WorkCount
+          icon={ListTodoIcon}
+          iconClassName="text-icon-muted"
+          count={openTasks}
+          label={gt`${plural(
+            { count: openTasks },
+            {
+              one: part`${{ count: openTasks }} open task`,
+              other: part`${{ count: openTasks }} open tasks`,
+            },
+          )}`}
+        />
+      ) : null}
+      {runningTasks > 0 ? (
+        <WorkCount
+          icon={CirclePlayIcon}
+          iconClassName="text-info"
+          count={runningTasks}
+          label={gt`${plural(
+            { count: runningTasks },
+            {
+              one: part`${{ count: runningTasks }} running task`,
+              other: part`${{ count: runningTasks }} running tasks`,
+            },
+          )}`}
+        />
+      ) : null}
+      {childCount > 0 ? (
+        <WorkCount
+          icon={BotIcon}
+          iconClassName="text-icon-muted"
+          count={childCount}
+          label={gt`${plural(
+            { count: childCount },
+            {
+              one: part`${{ count: childCount }} subagent`,
+              other: part`${{ count: childCount }} subagents`,
+            },
+          )}`}
+        />
+      ) : null}
+    </span>
+  );
+}
+
 function SidebarThreadTooltip({
   thread,
   project,
@@ -317,6 +418,7 @@ function SidebarThreadTooltip({
   branchMismatch,
   terminalStatus,
   terminalProcessCount,
+  trackerState,
 }: {
   thread: SidebarThreadSummary;
   project: ProjectFaviconProject | null;
@@ -334,31 +436,44 @@ function SidebarThreadTooltip({
   } | null;
   terminalStatus: TerminalStatusIndicator | null;
   terminalProcessCount: number;
+  trackerState: TrackerRowState | null;
 }) {
   const driverKind = providerEntry?.driverKind ?? null;
   const worktreePath = thread.worktreePath?.trim();
   const previousProviderNames = thread.providerInstanceHistory
     .filter((instanceId) => instanceId !== modelInstanceId)
     .map((instanceId) => providerEntryByInstanceId.get(instanceId)?.displayName ?? instanceId);
-  const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
   const gt = useGT();
   const m = useMessages();
+  const stuckLabel =
+    trackerState?.status === "stuck"
+      ? m(
+          trackerState.stuckReason === null
+            ? TRACKER_STATUS_LABELS.stuck
+            : TRACKER_STUCK_REASON_LABELS[trackerState.stuckReason],
+        )
+      : null;
   return (
     <>
-      <ThreadHoverCard
-        title={thread.title}
-        footer={
-          supportsMultiplePullRequests && thread.pullRequests.length > 0 ? (
-            <div className="border-t border-border/60 pt-2 pl-0.5 text-xs text-muted-foreground">
-              <ThreadPullRequestsMiniList
-                environmentId={thread.environmentId}
-                projectId={thread.projectId}
-                pullRequests={thread.pullRequests}
-              />
+      <ThreadHoverCard title={thread.title}>
+        {trackerState?.summary ? (
+          <div className="min-w-0 wrap-break-word text-foreground/85" dir="auto">
+            {trackerState.summary}
+          </div>
+        ) : null}
+        {trackerState?.status === "stuck" ? (
+          <div className="flex min-w-0 items-start gap-2 text-warning">
+            <StatusIcon
+              status="stuck"
+              stuckReason={trackerState.stuckReason}
+              className="mt-0.5 size-3"
+            />
+            <div className="min-w-0 flex-1 wrap-break-word">
+              {stuckLabel !== null ? <div className="font-medium">{stuckLabel}</div> : null}
+              {trackerState.detail ? <div>{trackerState.detail}</div> : null}
             </div>
-          ) : null
-        }
-      >
+          </div>
+        ) : null}
         {projectDisplayName ? (
           <div className="flex min-w-0 items-center gap-2">
             {project ? <ProjectFavicon project={project} className="size-3 shrink-0" /> : null}
@@ -533,19 +648,25 @@ type SortableThreadRowBag = Pick<
 export const draftSurfaceClassName = "bg-warning/4 hover:bg-warning/8";
 export const draftPenClassName = "size-3 shrink-0 text-warning-foreground";
 
+// mt-0.5 above an h-4 line.
+const SUMMARY_LINE_HEIGHT_PX = 18;
+
 /** A card's height in rem, from the lines it shows; summed in px at the 16px default. */
 export function sidebarCardHeightRem(input: {
   middleFolds: boolean;
   bottomFolds: boolean;
   titleLine: Exclude<SidebarRowLine, "hidden">;
   reservesWrappedTitle: boolean;
+  /** The tracker's one-line summary under the title. */
+  summaryLine?: boolean;
 }): number {
   return (
     (16 +
       20 +
       (input.middleFolds ? 0 : 24) +
       (input.bottomFolds ? 0 : input.titleLine === "bottom" ? 22 : 18) +
-      (input.reservesWrappedTitle ? 20 : 0)) /
+      (input.reservesWrappedTitle ? 20 : 0) +
+      (input.summaryLine ? SUMMARY_LINE_HEIGHT_PX : 0)) /
     16
   );
 }
@@ -619,13 +740,17 @@ const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
   settle: (
     <>
       <CircleCheckIcon aria-hidden className="size-3" />
-      <T>Settle</T>
+      <span className="sr-only">
+        <T>Settle</T>
+      </span>
     </>
   ),
   unsettle: (
     <>
       <Undo2Icon aria-hidden className="size-3" />
-      <T>Un-settle</T>
+      <span className="sr-only">
+        <T>Un-settle</T>
+      </span>
     </>
   ),
   wake: (
@@ -800,7 +925,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     onUnsettle,
     onUnsnooze,
     onUnpin,
-    readOpensPullRequestsInRightPanel,
     renamingTitle,
     thread,
     variant,
@@ -817,6 +941,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
   );
+  // A preview's sample thread has no tracker record.
+  const trackerState = useTrackerRowState(props.preview ? null : thread.environmentId, thread.id);
+  const isRemote = thread.environmentId !== useAtomValue(localEnvironmentIdAtom);
   const { leaseLiveStatus: leased, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(
     props.isActive,
   );
@@ -836,7 +963,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
-  const openPrLink = useOpenPrLink();
   const runningTerminalIds = useThreadRunningTerminalIds({
     environmentId: thread.environmentId,
     threadId: thread.id,
@@ -851,15 +977,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   };
 
   const gitCwd = thread.worktreePath ?? props.project?.workspaceRoot ?? null;
-  const linkedPullRequestStatus = useLinkedThreadPullRequestWithSupport(
-    thread.environmentId,
-    thread.linkedPullRequest,
-    leaseLiveStatus,
-    thread.pullRequests,
-    thread.branchPullRequest,
-    thread.projectId,
-    props.multiplePullRequestsSupported,
-  );
   const branchTarget =
     leaseLiveStatus && (thread.branch != null || thread.worktreePath !== null) && gitCwd !== null
       ? { environmentId: thread.environmentId, cwd: gitCwd }
@@ -878,11 +995,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     gitStatus.data,
   );
   const checkoutThread = withoutRemovedCheckout(thread, visibleGitStatus, props.project);
-  const pr = linkedPullRequestStatus?.pr ?? null;
-  const supportsMultiplePullRequests = props.multiplePullRequestsSupported;
-  const currentLinkedPr = supportsMultiplePullRequests
-    ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
-    : null;
 
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
   const status = resolveSidebarRowStatus({ ...thread, lastVisitedAt });
@@ -974,6 +1086,27 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         }
       : runStatus;
   const isWokeStatus = topStatus?.icon === "woke";
+  // The tracker's rolled-up status leads. A lost connection still shows, since the tracker cannot
+  // report while it lasts; without tracker data the row's own status stands in.
+  const trackerStatus = topStatus?.icon === "connection" ? null : trackerState;
+  const trackerStatusLabel =
+    trackerStatus === null
+      ? null
+      : messages(
+          trackerStatus.status === "stuck" && trackerStatus.stuckReason !== null
+            ? TRACKER_STUCK_REASON_LABELS[trackerStatus.stuckReason]
+            : TRACKER_STATUS_LABELS[trackerStatus.status],
+        );
+  const runStartedAt =
+    status === "preparing" || status === "working"
+      ? resolveWorkingStartedAt(thread)
+      : status === "waiting"
+        ? (thread.latestRun?.completedAt ?? null)
+        : trackerStatus?.status === "running"
+          ? trackerStatus.runStartedAt
+          : null;
+  const trackerSummary = trackerState?.summary ?? null;
+  const summary = trackerSummary !== null && trackerSummary.trim() !== "" ? trackerSummary : null;
 
   const branchMismatch = resolveLocalCheckoutBranchMismatch({
     effectiveEnvMode: thread.worktreePath === null ? "local" : "worktree",
@@ -981,7 +1114,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     activeThreadBranch: thread.branch,
     currentGitBranch: visibleGitStatus?.refName ?? null,
   });
-  const prStatus = prStatusIndicator(pr, linkedPullRequestStatus?.sourceControlProvider, messages);
 
   const modelInstanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
   const providerEntry = props.providerEntryByInstanceId.get(modelInstanceId) ?? null;
@@ -1010,6 +1142,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       branchMismatch={branchMismatch}
       terminalStatus={terminalStatus}
       terminalProcessCount={terminalProcessCount}
+      trackerState={trackerState}
     />
   );
 
@@ -1129,15 +1262,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
   const snoozeMenuOpen = snoozeMenuOpenRaw && showSnoozeButton;
   const jumpHintLabel = snoozeMenuOpen ? null : props.jumpLabel;
-  const handlePrClick = (event: ReactMouseEvent<HTMLElement>, targetUrl?: string) => {
-    const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
-    if (!url) return;
-    const showInRightPanel = targetUrl !== undefined || readOpensPullRequestsInRightPanel();
-    const openedInRightPanel = openPrLink(event, url, showInRightPanel ? threadRef : undefined);
-    if (openedInRightPanel && showInRightPanel && !props.isRouteThread) {
-      onThreadActivate(threadRef);
-    }
-  };
 
   const rowSurfaceClassName = cn(
     "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
@@ -1195,7 +1319,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
-    statusLabel: pendingSync ? gt`Pending` : (topStatus?.label ?? null),
+    statusLabel: pendingSync
+      ? gt`Pending`
+      : isWokeStatus && topStatus
+        ? topStatus.label
+        : (trackerStatusLabel ?? topStatus?.label ?? null),
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -1261,82 +1389,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     </span>
   );
 
-  const prBadgeShape = useSharedThreadPullRequestBadge(
-    thread.environmentId,
-    thread.projectId,
-    supportsMultiplePullRequests ? thread.pullRequests : undefined,
-  );
-  const openLinkedItems = () => {
-    useRightPanelStore.getState().open(threadRef, "pull-requests");
-    if (!props.isRouteThread) onThreadActivate(threadRef);
-  };
-  const prBadge =
-    prBadgeShape?.kind === "stack" || pr || currentLinkedPr ? (
-      <ThreadPullRequestBadgeControl
-        render={<InlineButton />}
-        badge={prBadgeShape}
-        environmentId={thread.environmentId}
-        projectId={thread.projectId}
-        pullRequests={thread.pullRequests}
-        number={pr?.number ?? currentLinkedPr?.number}
-        url={pr?.url ?? currentLinkedPr?.url}
-        status={prStatus}
-        onOpenList={openLinkedItems}
-        onOpenPullRequest={handlePrClick}
-        side="right"
-      />
-    ) : null;
-  const firstIssue = thread.issues?.[0];
-  const issueCount = thread.issues?.length ?? 0;
-  const issueState = useSidebarLinkedIssueState(
-    thread.environmentId,
-    leaseLiveStatus ? thread.issues : undefined,
-  );
-  const issueStatus = issueState === null ? null : issueStatePresentation(issueState);
-  const issueLabel =
-    issueCount === 1 && firstIssue
-      ? issueStatus
-        ? gt`Issue ${{ key: firstIssue.displayKey }}: ${{ title: firstIssue.title }}, ${{ state: issueStatus.label }}`
-        : gt`Issue ${{ key: firstIssue.displayKey }}: ${{ title: firstIssue.title }}`
-      : gt`${plural(
-          { count: issueCount },
-          {
-            one: part`${{ count: issueCount }} linked issue`,
-            other: part`${{ count: issueCount }} linked issues`,
-          },
-        )}`;
-  const issueBadge = firstIssue ? (
-    <ThreadLinkBadge
-      control={
-        <InlineButton
-          aria-label={issueLabel}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            openLinkedItems();
-          }}
-        />
-      }
-      Icon={issueStatus?.Icon ?? IssueGlyph.issue}
-      toneClassName={issueStatus?.toneClassName ?? "text-muted-foreground"}
-      text={issueCount === 1 ? firstIssue.displayKey.replace(/^#/, "") : `+${issueCount}`}
-      side="right"
-    >
-      <ThreadDetailsIssueRows
-        links={(thread.issues ?? []).slice(0, LINKED_ITEMS_PREVIEW_LIMIT)}
-        threadRef={threadRef}
-        compact={false}
-        mountScope="sidebar-tooltip"
-        onOpen={() => {
-          if (!props.isRouteThread) onThreadActivate(threadRef);
-        }}
-      />
-      <LinkedItemsOverflow
-        hidden={issueCount - LINKED_ITEMS_PREVIEW_LIMIT}
-        onShowAll={openLinkedItems}
-      />
-    </ThreadLinkBadge>
-  ) : null;
   const terminalStatusIcon = (
     <ThreadTerminalStatusButton
       threadRef={threadRef}
@@ -1400,38 +1452,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     )
   ) : null;
 
-  const hostPressureIcon = (
-    <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
-  );
-
-  const environmentIcon = (
-    <EnvironmentMachineIcon
-      aria-hidden
-      kind={props.environmentMachine}
-      className="size-3.5 shrink-0 text-icon-muted"
-    />
-  );
+  const locationIcon = <LocationIcon remote={isRemote} hostName={props.environmentLabel} />;
   // Components are created here rather than in itemNode, where the compiler cannot cache them:
   // a fresh element would re-render each one whenever the row does.
   const projectFavicon = props.project ? (
     <ProjectFavicon project={props.project} className="size-4 shrink-0" />
   ) : null;
-  const compactEnvironment =
-    props.environmentLabel === null ? null : (
-      <SharedTooltipTrigger
-        render={
-          <span
-            role="img"
-            aria-label={props.environmentLabel}
-            className="inline-flex shrink-0 items-center"
-          />
-        }
-        side="top"
-        label={props.environmentLabel}
-      >
-        {environmentIcon}
-      </SharedTooltipTrigger>
-    );
   // A worktree's own icon names its branch too, so icon only keeps it for worktree threads.
   const compactBranch = checkoutThread.worktreePath?.trim() ? (
     <ThreadWorktreeIndicator thread={checkoutThread} />
@@ -1460,7 +1486,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       providerEntryByInstanceId={props.providerEntryByInstanceId}
     />
   );
-  const activityTime = <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />;
   const runningSubagents = thread.pendingBackgroundTasks.filter(
     (task) => task.kind === "subagent",
   ).length;
@@ -1488,57 +1513,74 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {runningSubagents}
       </SharedTooltipTrigger>
     ) : null;
+  // The tracker counts the whole family's work; without it, the row's own running subagents.
+  const workCounts =
+    trackerState === null ? (
+      subagentsBadge
+    ) : trackerState.openTasks + trackerState.runningTasks + trackerState.childCount > 0 ? (
+      <TrackerWorkCounts
+        openTasks={trackerState.openTasks}
+        runningTasks={trackerState.runningTasks}
+        childCount={trackerState.childCount}
+      />
+    ) : null;
+  const statusIcon =
+    trackerStatus !== null ? (
+      <StatusIcon status={trackerStatus.status} stuckReason={trackerStatus.stuckReason} />
+    ) : topStatus !== null && !isWokeStatus ? (
+      <SharedTooltipTrigger
+        render={
+          <span
+            role="img"
+            aria-label={topStatus.label}
+            className={cn("inline-flex shrink-0 items-center", topStatus.className)}
+          />
+        }
+        side="top"
+        label={topStatus.label}
+      >
+        <TopStatusIcon icon={topStatus.icon} className="size-4" />
+      </SharedTooltipTrigger>
+    ) : null;
   // The status takes the time's place, wherever the layout puts the time.
   const statusNode = pendingSync ? (
     <PendingSyncLabel />
-  ) : topStatus ? (
-    isWokeStatus ? (
-      <SharedTooltipTrigger
-        holdPositionOnExit
-        render={
-          <button
-            type="button"
-            aria-label={gt`Dismiss Woke notification`}
-            onClick={handleAcknowledgeWokeClick}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              topStatus.className,
-            )}
-          >
-            <AlarmClockIcon aria-hidden className="size-4 shrink-0" />
-            <span role="status">{topStatus.label}</span>
-          </button>
-        }
-        label={
-          <>
-            <T>Dismiss Woke notification</T>
-          </>
-        }
-      />
-    ) : (
-      <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
-        <TopStatusIcon icon={topStatus.icon} className="size-4" />
-        {/* Not a live region: a collapsed sidebar is inert, so
-            BackgroundThreadAnnouncer and the open thread's
-            timeline speak status changes instead. */}
-        {topStatus.label}
-        {status === "preparing" || status === "working" ? (
-          <span aria-hidden>
-            <WorkingDuration
-              environmentId={thread.environmentId}
-              startedAt={resolveWorkingStartedAt(thread)}
-            />
+  ) : isWokeStatus && topStatus ? (
+    <SharedTooltipTrigger
+      holdPositionOnExit
+      render={
+        <button
+          type="button"
+          aria-label={gt`Dismiss Woke notification`}
+          onClick={handleAcknowledgeWokeClick}
+          className={cn(
+            "inline-flex cursor-pointer items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            topStatus.className,
+          )}
+        >
+          <AlarmClockIcon aria-hidden className="size-4 shrink-0" />
+          <span role="status" className="sr-only">
+            {topStatus.label}
           </span>
-        ) : status === "waiting" ? (
-          <span aria-hidden>
-            <WorkingDuration
-              environmentId={thread.environmentId}
-              startedAt={thread.latestRun?.completedAt ?? null}
-            />
-          </span>
-        ) : null}
-      </span>
-    )
+        </button>
+      }
+      label={
+        <>
+          <T>Dismiss Woke notification</T>
+        </>
+      }
+    />
+  ) : statusIcon !== null ? (
+    // Not a live region: a collapsed sidebar is inert, so BackgroundThreadAnnouncer and the open
+    // thread's timeline speak status changes instead.
+    <span className="inline-flex items-center gap-1">
+      {runStartedAt !== null ? (
+        <span aria-hidden>
+          <WorkingDuration environmentId={thread.environmentId} startedAt={runStartedAt} />
+        </span>
+      ) : null}
+      {statusIcon}
+    </span>
   ) : null;
   const itemNode = (token: SidebarRowToken): ReactNode => {
     switch (token.id) {
@@ -1556,9 +1598,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </span>
         ) : null;
       case "environment":
-        if (props.environmentLabel === null) return null;
-        return token.form === "compact" ? (
-          compactEnvironment
+        return token.form === "compact" || props.environmentLabel === null ? (
+          locationIcon
         ) : (
           <span
             className={cn(
@@ -1566,7 +1607,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               sidebarRowItemFlexClassName(token, titleStretches),
             )}
           >
-            {environmentIcon}
+            {locationIcon}
             <span className="min-w-0 truncate">{props.environmentLabel}</span>
           </span>
         );
@@ -1588,11 +1629,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "terminals":
         return runningTerminalIds.length > 0 ? terminalStatusIcon : null;
       case "subagents":
-        return subagentsBadge;
+        return workCounts;
+      // Session rows show no pull request or issue badges; the tracker carries the work.
       case "pullRequest":
-        return prBadge;
       case "issues":
-        return issueBadge;
+        return null;
       case "agents":
         return (
           <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
@@ -1604,8 +1645,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "time":
         return (
           // Inline, the status shrinks last rather than spilling, and its icon matches the line's text.
-          <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
-            {statusNode ?? activityTime}
+          <span className="inline-flex min-w-0 shrink-[0.01] items-center gap-1.5 truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
+            {statusNode}
+            <LastUsedDate timestamp={resolveThreadActivityTimestamp(thread)} />
           </span>
         );
       case "title":
@@ -1716,7 +1758,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     bottomFolds,
     titleLine,
     reservesWrappedTitle: titleWraps && !titleGrows,
+    summaryLine: summary !== null,
   })}rem`;
+  const summaryLine =
+    summary === null ? null : (
+      <div
+        dir={textDirection(summary)}
+        className="mt-0.5 h-4 min-w-0 truncate text-muted-foreground text-xs leading-4"
+      >
+        {summary}
+      </div>
+    );
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
   if (variant !== "card") {
@@ -1729,7 +1781,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none [content-visibility:auto] [contain-intrinsic-size:auto_--spacing(9)]",
-          metaLine !== null && multiline && "[contain-intrinsic-size:auto_--spacing(13.5)]",
+          multiline &&
+            (metaLine !== null) !== (summaryLine !== null) &&
+            "[contain-intrinsic-size:auto_--spacing(13.5)]",
+          multiline &&
+            metaLine !== null &&
+            summaryLine !== null &&
+            "[contain-intrinsic-size:auto_--spacing(18)]",
           sortable?.isDragging && "relative z-20",
         )}
       >
@@ -1775,7 +1833,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0",
                 )}
               >
-                {props.project ? (
+                {/* A layout without the project icon leads with the engine, as cards do. */}
+                {!shows("projectIcon") ? (
+                  providerIcon
+                ) : props.project ? (
                   <ProjectFavicon project={props.project} className="size-4" />
                 ) : null}
               </span>
@@ -1784,9 +1845,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {title}
             {multiline ? titleLineItems : null}
             {pinIndicator}
-            {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
-            {multiline || !shows("issues") ? null : issueBadge}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -1836,7 +1895,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-warning-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                         >
                           <AlarmClockIcon aria-hidden className="size-3" />
-                          <span role="status">
+                          <span role="status" className="sr-only">
                             <T context="thread status: woke from snooze">Woke</T>
                           </span>
                         </button>
@@ -1847,17 +1906,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         </>
                       }
                     />
-                  ) : inFolder && topStatus ? (
-                    // Folder rows have no status line, so the status takes the time slot.
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 text-xs font-medium",
-                        topStatus.className,
-                      )}
-                    >
-                      <TopStatusIcon icon={topStatus.icon} className="size-3" />
-                      {topStatus.label}
-                    </span>
+                  ) : (inFolder || trackerStatus !== null) && statusIcon !== null ? (
+                    // These rows have no status line, so the status takes the time slot.
+                    <span className="inline-flex items-center [&_svg]:size-3.5">{statusIcon}</span>
                   ) : (
                     <span className="text-xs">
                       <RelativeTimeLabel
@@ -1956,6 +2007,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {props.sweepAction !== null ? dragDestination : null}
           </div>
+          {multiline ? summaryLine : null}
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
       </li>
@@ -2028,7 +2080,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {/* Left of the status slot, the pin would slide when hover swaps the
                   label for the wider row controls. */}
               {pinIndicator}
-              {hostPressureIcon}
               {renderLine("top", topTokens.slice(leadingTopTokens))}
             </div>
             {sortable?.isDragging ? (
@@ -2114,7 +2165,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         }
                       >
                         <CheckIcon className="size-3.5" />
-                        <T>Settle</T>
                       </SharedTooltipTrigger>
                     ) : null}
                   </span>
@@ -2124,6 +2174,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {props.sweepAction !== null ? dragDestination : null}
           </div>
+          {titleLine === "top" ? summaryLine : null}
           {middleFolds ? null : (
             <div
               className={cn(
@@ -2139,7 +2190,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {titleLineItems}
             </div>
           )}
+          {titleLine === "middle" ? summaryLine : null}
           {metaLine}
+          {titleLine === "bottom" ? summaryLine : null}
         </div>
       </ThreadHoverCardTrigger>
     </li>
@@ -2240,6 +2293,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
     threadId: thread.id,
   });
   const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds, messages);
+  const trackerState = useTrackerRowState(thread.environmentId, thread.id);
   const [isFileDragOver, setIsFileDragOver] = useState(false);
   const onFileDropThreads = props.onFileDropThreads;
   const fileDropHandlers = makeWorkspaceFileDropHandlers({
@@ -2272,6 +2326,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
             branchMismatch={branchMismatch}
             terminalStatus={terminalStatus}
             terminalProcessCount={runningTerminalIds.length}
+            trackerState={trackerState}
           />
         }
         render={

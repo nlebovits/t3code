@@ -41,7 +41,10 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
 
   return (
     <>
-      <div className="relative min-w-0 px-1 py-0.5">
+      <div className="relative min-w-0 py-0.5 ps-6 pe-1">
+        <span aria-hidden className="absolute start-0.5 top-0.5 leading-relaxed select-none">
+          ⏺
+        </span>
         <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
         <div data-thread-find-text="true">
           <AssistantCitationSource

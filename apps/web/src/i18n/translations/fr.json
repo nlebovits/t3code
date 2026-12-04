@@ -9207,7 +9207,6 @@
   "b5971dabf86941ef": "Saisissez plutôt le chemin du dossier avec @.",
   "bbe74fb72b580e54": "Impossible d’ajouter le dossier",
   "3d8f1885a3a44cc6": "Les dossiers ne peuvent être référencés que sur un serveur qui tourne sur cet ordinateur",
-  "06b27eebdd3f33be": "Impossible d’ouvrir le sélecteur de dossier",
   "e09777ac514010b6": "Chargement du contexte du fil…",
   "479375e8d537cea3": [
     [
@@ -11444,10 +11443,6 @@
   "28b9ab2fb372233a": ["Reporté, encore ", ["remaining"]],
   "5d941e754e3b1b2f": "Reporté",
   "4a837115df4980bb": "Réveil...",
-  "623ede11df14bf5a": ["Clos ", ["time"]],
-  "8a93e58d6891b837": "Clos",
-  "6f1c7414253a4eeb": "Réouverture...",
-  "728c07da35340d07": "Rouvrir",
   "a94e98bb5f6ae323": "Sorti du report",
   "cbf009f1ebed77fd": "Ce fournisseur ne permet pas d’annuler l’historique de conversation. Démarrez plutôt un nouveau fil.",
   "9f12d507f01db6a8": [
@@ -15521,7 +15516,6 @@
   "1813954669ddaa0c": "Définissez la largeur maximale des messages et de la zone de saisie sur les grands écrans.",
   "7f4b166614d1fe7c": "Réinitialiser la largeur de la discussion à la valeur par défaut",
   "32c32aa9d218981f": "Largeur de la discussion",
-  "178bafafeb9d19bb": "Confortable (par défaut)",
   "c4b380f3ddfed211": "Permet aux aperçus HTML d’une discussion d’être plus larges que ses messages, qui restent centrés.",
   "1c8dbd99150e8f2e": "Réinitialiser la largeur des aperçus HTML à la valeur par défaut",
   "42f01328ce4aba60": "Largeur des aperçus HTML",
@@ -20982,7 +20976,6 @@
   "2fbd421139ce3c29": "Revenir en arrière",
   "c4828c33d09ed09c": "Avancer",
   "18600b36873c0a35": "Accueil T3 Code",
-  "b1b6544a2908aef6": "Tickets",
   "883cb1fd1467ce6f": "Utilisation",
   "aba2fe3ecdb4e1ed": [
     [
@@ -21084,17 +21077,6 @@
   "615d2fdc0a93bb24": "Réveillé",
   "3289313a9cc92802": "Terminé",
   "915c92ecde05b381": "En attente",
-  "231c9f85d96ddef0": ["Ticket ", ["key"], " : ", ["title"], ", ", ["state"]],
-  "aa39617918698ec0": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " ticket lié"],
-        "other": [["count"], " tickets liés"]
-      }
-    ]
-  ],
   "5d951bbad16901a1": "Épinglés",
   "c44f94c59e5d5430": [
     [
@@ -22540,5 +22522,46 @@
         "other": [["count"], " autres attendent hors de ce filtre."]
       }
     ]
-  ]
+  ],
+  "fd0a7c2b18ce228b": "Non commencée",
+  "2e9e06dff0460b3a": "Bloquée",
+  "26ea1bc60a71e117": "Attend votre réponse",
+  "e2409a74e480d0c1": "Bloquée",
+  "165e45fdc634d43f": "A une question",
+  "4fe2e7eaec4b8f59": "Chargement des tâches…",
+  "87c13f29eac7fd22": "Impossible de charger les tâches.",
+  "acb714799aa926fc": "Agent sans titre",
+  "991210d92214382d": [["percent"], " % de contexte restant"],
+  "de7ceda56d573cf5": "Fil d’Ariane de l’agent",
+  "1913c0dc2d3a909e": "Machine distante",
+  "351cb51ac494c992": "Sessions précédentes",
+  "e633bdf4a810c135": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tâche ouverte"],
+        "other": [["count"], " tâches ouvertes"]
+      }
+    ]
+  ],
+  "bc66600a62d702d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tâche en cours"],
+        "other": [["count"], " tâches en cours"]
+      }
+    ]
+  ],
+  "9a471246c0b75e69": "Sous-agents",
+  "f3e6682c4b2ac5c2": "Aucun sous-agent à ce niveau.",
+  "b7abb0be08679a01": "Déplier les sous-agents",
+  "354b1a55edec0a8a": "Replier les sous-agents",
+  "1ffffedcb965fa08": "L’agent s’est arrêté avant de terminer ceci.",
+  "5132234def7f2348": "Déplier les tâches",
+  "6a656536ad95880f": "Replier les tâches",
+  "726238e4463d9d75": "Aucune tâche pour l’instant.",
+  "e282e119bb9e3edd": "Pleine largeur (par défaut)"
 }

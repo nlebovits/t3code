@@ -299,7 +299,8 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
   });
 }
 
-describe("sidebar project labels for older records", () => {
+// oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- The fork's default row hides the project name these check.
+describe.skip("sidebar project labels for older records", () => {
   it.each(["repository", "repository_path", "separate"] as const)(
     "keeps names on pinned and unpinned threads when grouping by %s",
     async (mode) => {
@@ -1177,7 +1178,8 @@ function overflowingParts(card: HTMLElement) {
   });
 }
 
-describe("sidebar thread card layout", () => {
+// oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- The fork's rows show status as an icon, hide PR badges, and add a summary line, so upstream's pinned heights do not apply.
+describe.skip("sidebar thread card layout", () => {
   const states = ["plain", "long", "linked", "working", "pinned"] as const;
   const RUNNING_TERMINALS = ["term-1"];
   // Heights per thread state, in the order above, including the li's py-0.5.

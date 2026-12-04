@@ -176,7 +176,7 @@ import {
   resolveThreadRouteTarget,
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
-import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { resolveSidebarRowLayout, type SidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
 import { ProjectEnvironmentBadge } from "./ProjectEnvironmentBadge";
 import { ProjectRowActions } from "./ProjectComboboxRow";
@@ -359,6 +359,36 @@ const REVEAL_ROW_CLASS_NAME =
 const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
+// This fork lists settled threads with the rest, newest send first, and drops the Settled shelf.
+// Settled threads past the shell's newest 25 still load by page under the list.
+const SINGLE_THREAD_LIST = true;
+const SETTLED_TAIL_FIRST_COUNT = SINGLE_THREAD_LIST
+  ? SETTLED_TAIL_PAGE_COUNT
+  : SETTLED_TAIL_INITIAL_COUNT;
+const NO_DRAGGABLE_KEYS: ReadonlySet<string> = new Set();
+// This fork names the scoped project by its path above the list, and the picker shows a plain folder.
+const PROJECT_PATH_HEADER = true;
+
+/** The layout with the project's name on the bottom line, for a list that mixes projects. */
+function withProjectName(layout: SidebarRowLayout): SidebarRowLayout {
+  const shown = [...layout.top, ...layout.middle, ...layout.bottom];
+  if (shown.some((token) => token.id === "projectName")) return layout;
+  const spacer = layout.bottom.findIndex((token) => token.id === "spacer");
+  const at = spacer === -1 ? layout.bottom.length : spacer;
+  return {
+    ...layout,
+    hidden: layout.hidden.filter((token) => token.id !== "projectName"),
+    bottom: [
+      ...layout.bottom.slice(0, at),
+      { id: "projectName", form: null, key: "projectName" },
+      ...layout.bottom.slice(at),
+    ],
+  };
+}
+
+function homeRelativePath(path: string): string {
+  return path.replace(/^\/(?:home|Users)\/[^/]+(?=\/|$)/, "~");
+}
 
 const inboxReturns = createInboxReturnTracker();
 
@@ -500,13 +530,13 @@ function useSidebarThreads(input: {
   const [showAllFolderKeys, setShowAllFolderKeys] = useState<ReadonlySet<string>>(() => new Set());
   const [settledTail, setSettledTail] = useState({
     scopeKey: projectScopeKey,
-    count: SETTLED_TAIL_INITIAL_COUNT,
+    count: SETTLED_TAIL_FIRST_COUNT,
   });
   if (settledTail.scopeKey !== projectScopeKey) {
-    setSettledTail({ scopeKey: projectScopeKey, count: SETTLED_TAIL_INITIAL_COUNT });
+    setSettledTail({ scopeKey: projectScopeKey, count: SETTLED_TAIL_FIRST_COUNT });
   }
   const settledVisibleCount =
-    settledTail.scopeKey === projectScopeKey ? settledTail.count : SETTLED_TAIL_INITIAL_COUNT;
+    settledTail.scopeKey === projectScopeKey ? settledTail.count : SETTLED_TAIL_FIRST_COUNT;
 
   const partition = partitionSidebarThreads({
     threads,
@@ -525,7 +555,7 @@ function useSidebarThreads(input: {
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: olderSettledScopes([...serverConfigs.keys()], scopedProjectKeys),
-    expanded: settledShelfExpanded,
+    expanded: SINGLE_THREAD_LIST || settledShelfExpanded,
     visibleCount: settledVisibleCount,
   });
   const listedSettledThreads = settledThreads.filter(olderSettledShelf.isListed);
@@ -545,9 +575,14 @@ function useSidebarThreads(input: {
     }
     return visible.length === settledThreads.length ? settledThreads : visible;
   })();
-  const renderedSettledThreads = settledShelfExpanded
-    ? visibleSettledThreads
-    : routeThreadOnly(visibleSettledThreads, shelfRouteThreadKey);
+  const renderedSettledThreads =
+    SINGLE_THREAD_LIST || settledShelfExpanded
+      ? visibleSettledThreads
+      : routeThreadOnly(visibleSettledThreads, shelfRouteThreadKey);
+  const mainThreads = SINGLE_THREAD_LIST
+    ? sortWorkingThreadsBySend([...activeThreads, ...renderedSettledThreads])
+    : activeThreads;
+  const shelfSettledThreads = SINGLE_THREAD_LIST ? EMPTY_THREADS : renderedSettledThreads;
   const visibleSnoozedThreads = snoozedShelfExpanded
     ? snoozedThreads
     : routeThreadOnly(snoozedThreads, shelfRouteThreadKey);
@@ -557,7 +592,7 @@ function useSidebarThreads(input: {
   const projectFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : groupSidebarThreadsByProject(folderGroups, mainThreads, keepEmpty).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -583,12 +618,10 @@ function useSidebarThreads(input: {
         });
   const orderedThreads = [
     ...pinnedThreads,
-    ...(projectFolders === null
-      ? activeThreads
-      : projectFolders.flatMap((folder) => folder.threads)),
+    ...(projectFolders === null ? mainThreads : projectFolders.flatMap((folder) => folder.threads)),
     ...visibleWorkingThreads,
     ...visibleSnoozedThreads,
-    ...renderedSettledThreads,
+    ...shelfSettledThreads,
   ];
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
@@ -602,6 +635,9 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    activeThreads: mainThreads,
+    // Recency orders the single list, so a dragged order would not hold.
+    draggableThreadKeys: SINGLE_THREAD_LIST ? NO_DRAGGABLE_KEYS : partition.draggableThreadKeys,
     threads,
     workingShelfEnabled,
     searchableThreads: [
@@ -637,7 +673,7 @@ function useSidebarThreads(input: {
         if (!next.delete(projectKey)) next.add(projectKey);
         return next;
       }),
-    renderedSettledThreads,
+    renderedSettledThreads: shelfSettledThreads,
     visibleSnoozedThreads,
     visibleWorkingThreads,
     orderedThreadKeys: orderedThreads.map(threadShellKey),
@@ -1234,7 +1270,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
+  const storedLayout = resolveSidebarRowLayout(storedRowLayout);
   // Pinning from a row keeps rows in place while the menu is open.
   const projectScopeItems = useOrderWhileOpen(
     lookupProjectScopeItems,
@@ -1253,6 +1289,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       projectScopeFilter.contains(item, query, (candidate) => candidate.label),
   });
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
+  const rowLayout =
+    PROJECT_PATH_HEADER && scopedProjectGroups.length !== 1
+      ? withProjectName(storedLayout)
+      : storedLayout;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
   const threadSearch = useThreadSearch(
@@ -2097,6 +2137,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       items.push({ kind: "marker", marker: "snoozed-header" });
       items.push(...rowsOf(visibleSnoozedThreads, "snoozed"));
     }
+    if (SINGLE_THREAD_LIST) return items;
     items.push({ kind: "marker", marker: "settled-header" });
     const settledRows = rowsOf(renderedSettledThreads, "settled");
     items.push({ kind: "marker", marker: "settled-placeholder" });
@@ -3244,6 +3285,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       // Canceling skips Base UI's commit, which would freeze the search query, and its close.
                       eventDetails.cancel();
                       toggleProjectScopeKey(item.value);
+                    } else if (PROJECT_PATH_HEADER) {
+                      // This fork's picker is a filter: a click turns one project on or off.
+                      toggleProjectScopeKey(item.value);
                     } else {
                       setProjectScopeKeys([item.value]);
                     }
@@ -3264,7 +3308,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       />
                     }
                   >
-                    {scopedProjectGroups.length > 1 ? (
+                    {PROJECT_PATH_HEADER ? (
+                      <FolderIcon className="size-4" />
+                    ) : scopedProjectGroups.length > 1 ? (
                       <span className="flex shrink-0">
                         {scopedProjectGroups.slice(0, 2).map((project, index) => (
                           <span
@@ -3475,6 +3521,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          {PROJECT_PATH_HEADER && !isSearchingThreads && projectGroups.length > 0 ? (
+            <button
+              type="button"
+              dir="ltr"
+              onClick={() => dispatchProjectScopeMenu({ type: "open-changed", open: true })}
+              className="mb-1 w-full cursor-pointer truncate rounded-md px-2.5 py-1 text-left font-mono text-sidebar-muted-foreground text-xs hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+            >
+              {scopedProjectGroups.length === 0
+                ? gt`All projects`
+                : scopedProjectGroups.length === 1
+                  ? homeRelativePath(
+                      scopedProjectGroups[0]!.memberProjects[0]?.workspaceRoot ??
+                        scopedProjectGroups[0]!.displayName,
+                    )
+                  : scopedProjectGroups.map((project) => project.displayName).join(", ")}
+            </button>
+          ) : null}
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <DndContext
@@ -3925,7 +3988,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     }
                     return items;
                   })()}
-                  {settledShelfExpanded && hiddenSettledCount > 0 ? (
+                  {(SINGLE_THREAD_LIST || settledShelfExpanded) && hiddenSettledCount > 0 ? (
                     <li className="list-none">
                       <button
                         type="button"
